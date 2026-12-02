@@ -285,6 +285,25 @@
     window.addEventListener('storage', function (ev) { if (ev.key && /reyengi/.test(ev.key) && ev.key !== CLAVE) pintar(); });
     var sp = document.getElementById('proy'); if (sp) sp.addEventListener('change', function () { setTimeout(pintar, 50); });
   }
+  // Pantallas táctiles: pellizcar con dos dedos acerca o aleja los planos y vistas previas que ya responden a la rueda del mouse
+  // (vista previa de los módulos, visor flotante de lazos, lienzo del P&ID). Los visores 3D traen su propio gesto.
+  (function () {
+    var ZONAS = '.zm, .flvista, #lienzo, [data-pellizco]', g = null;
+    function dist(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1; }
+    document.addEventListener('touchstart', function (e) {
+      var el = e.touches.length === 2 && e.target && e.target.closest ? e.target.closest(ZONAS) : null;
+      g = el ? { el: el, d: dist(e.touches) } : null;
+    }, { passive: true, capture: true });
+    document.addEventListener('touchmove', function (e) {
+      if (!g || e.touches.length !== 2) return;
+      if (e.cancelable) e.preventDefault();            // que el navegador no agrande la página entera
+      var d = dist(e.touches), r = d / g.d; if (r < 1.1 && r > 1 / 1.1) return;
+      g.d = d;
+      g.el.dispatchEvent(new WheelEvent('wheel', { deltaY: r > 1 ? -100 : 100, clientX: (e.touches[0].clientX + e.touches[1].clientX) / 2, clientY: (e.touches[0].clientY + e.touches[1].clientY) / 2, bubbles: true, cancelable: true }));
+    }, { passive: false, capture: true });
+    document.addEventListener('touchend', function (e) { if (e.touches.length < 2) g = null; }, { passive: true, capture: true });
+    document.addEventListener('touchcancel', function () { g = null; }, { passive: true, capture: true });
+  })();
   // Atajos: Ctrl+B explorador · Ctrl+K buscar una tarea (cinta) · Ctrl+Mayús+E filtrar el explorador · Ctrl+F1 minimizar la cinta · Ctrl+J asistente (asistente.js)
   document.addEventListener('keydown', function (e) {
     if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return; var k = e.key.toLowerCase();
