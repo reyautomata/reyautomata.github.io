@@ -207,7 +207,7 @@
   function zoomPlano(el) {
     if (!el || el.dataset.zm) return; el.dataset.zm = '1'; el.classList.add('zm');
     var z = 1, MAX = 10, barra = document.createElement('div'); barra.className = 'zm-barra';
-    barra.innerHTML = '<button type="button" data-z="-" aria-label="Alejar">−</button><output aria-live="polite">100 %</output><button type="button" data-z="+" aria-label="Acercar">+</button><button type="button" data-z="1">Ajustar</button><span>Rueda: zoom · arrastrar: mover</span>';
+    barra.innerHTML = '<button type="button" data-z="-" aria-label="Alejar">−</button><output aria-live="polite">100 %</output><button type="button" data-z="+" aria-label="Acercar">+</button><button type="button" data-z="1">Ajustar</button><span>' + (window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 'Pellizca para acercar · arrastra para mover' : 'Rueda: zoom · arrastrar: mover') + '</span>';
     el.parentNode.insertBefore(barra, el);
     function caja() { var n = el.parentNode; while (n && n !== document.body) { var o = getComputedStyle(n).overflowY; if (o === 'auto' || o === 'scroll') return n; n = n.parentNode; } return document.scrollingElement; }
     function poner(nz, cx, cy) {
@@ -227,6 +227,7 @@
     el.addEventListener('pointerdown', function (e) { if (e.button !== 0 || z === 1 || e.target.closest('input, select, textarea, button, a, [contenteditable]')) return; var c = caja(); arr = { x: e.clientX, y: e.clientY, l: c.scrollLeft, t: c.scrollTop, c: c, mov: false }; });
     window.addEventListener('pointermove', function (e) { if (!arr) return; var dx = e.clientX - arr.x, dy = e.clientY - arr.y; if (!arr.mov && Math.hypot(dx, dy) < 4) return; arr.mov = true; el.classList.add('zm-arr'); arr.c.scrollLeft = arr.l - dx; arr.c.scrollTop = arr.t - dy; e.preventDefault(); });
     window.addEventListener('pointerup', function () { if (arr) { el.classList.remove('zm-arr'); arr = null; } });
+    window.addEventListener('pointercancel', function () { if (arr) { el.classList.remove('zm-arr'); arr = null; } });   // en pantalla táctil el navegador toma el arrastre para desplazar
   }
 
   // cfg: { clave, paneles: [{ id, titulo, mover: [selector | función(sec) → elemento(s)] }], inicial, limpiar: [selectores a quitar si quedan vacíos] }
@@ -280,7 +281,7 @@
       if (!window.RE_GESTION) { nCtrl.innerHTML = htmlCtrl(); return; }
       if (!nReg) { nCtrl.innerHTML = ''; var ne = document.createElement('div'); ne.className = 'dkm-em'; nReg = document.createElement('div'); nCtrl.append(ne, nReg); try { em = emision(ne, sec, cfg); } catch (e) { console.warn('Emisión', e); } }
       nReg.innerHTML = htmlCtrl(); if (em) em.refrescar(); }
-    function alto() { if (sec.hidden || window.matchMedia('(max-width: 900px)').matches) return; var t = host.getBoundingClientRect().top + window.scrollY - (sec.getBoundingClientRect().top + window.scrollY), top = host.getBoundingClientRect().top; host.style.height = Math.max(460, window.innerHeight - Math.max(top, 90) - 30) + 'px'; }
+    function alto() { if (sec.hidden || window.matchMedia('(max-width: 900px)').matches) return; var t = host.getBoundingClientRect().top + window.scrollY - (sec.getBoundingClientRect().top + window.scrollY), top = host.getBoundingClientRect().top; var pie = document.getElementById('rsEstado'), hp = pie && pie.offsetHeight ? pie.offsetHeight + 4 : 30; host.style.height = Math.max(460, window.innerHeight - Math.max(top, 90) - hp) + 'px'; }
     var clave = ''; setInterval(function () { if (sec.hidden) return; var a = actual(), k = a ? a.href + '|' + (a.hijo ? (a.hijo.t || a.hijo.s) : '') : ''; try { if (propExtra[sec.id]) k += '|' + (propExtra[sec.id]() || '').length; } catch (e) {} try { var ax = window.RE_EMISION.adaptadores[sec.id]; if (ax) k += '|' + ax.actual() + '|' + ax.items().length; } catch (e) {} if (k !== clave) { clave = k; comunes(); } }, 900);
     var tg = 0, esp = setInterval(function () { if (window.RE_GESTION) { clearInterval(esp); window.RE_GESTION.alCambiar(comunes); comunes(); } else if (++tg > 40) clearInterval(esp); }, 200);
     llena(); setTimeout(llena, 1500); new MutationObserver(function () { setTimeout(llena, 0); if (!sec.hidden) { alto(); comunes(); window.dispatchEvent(new Event('resize')); } }).observe(sec, { attributes: true, attributeFilter: ['hidden'] });

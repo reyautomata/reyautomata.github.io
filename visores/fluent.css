@@ -112,3 +112,53 @@ html body .rs-cruce a:not(.rs-volver) { color: var(--fg); background: var(--chip
 html body .itlazo b { color: var(--fg); font-family: var(--f-body); }
 html body .rs-prop, html body .rs-aviso { border-radius: var(--r-tarjeta); }
 html body .rs-conf .enl { display: grid; gap: 4px; } html body .rs-conf .enl a { display: block; padding: 6px 8px; border-radius: var(--r-control); color: var(--fg); text-decoration: none; font-size: 14px; } html body .rs-conf .enl a:hover { background: var(--hover); } html body .rs-conf .enl a:focus-visible { outline: 2px solid var(--sel); }
+
+/* ══ Pantallas táctiles (tablet y teléfono) ════════════════════════════════════════════════════════════
+   Con el dedo o el lápiz como puntero principal, el marco agranda lo que se toca: cinta, explorador, paneles
+   acoplables y barra de estado. Con mouse (pointer: fine) todo queda igual. La cinta mide su propio alto y el
+   resto de la página se acomoda solo (--rs-cinta).
+   Cada selector lleva :not(#_) solo para pesar más que las reglas de tamaño de más arriba. */
+@media (pointer: coarse) {
+  /* Cinta de opciones */
+  html body:not(#_) .rc .rc-fila { height: 44px; gap: 8px; }
+  html body:not(#_) .rc a.rc-logo, html body:not(#_) .rc a.rc-logo img { height: 32px; } html body:not(#_) .rc a.rc-logo { width: 32px; } html body:not(#_) .rc a.rc-logo:hover, html body:not(#_) .rc a.rc-logo:focus-visible { width: 32px; }
+  html body:not(#_) .rc .rc-t { height: 40px !important; line-height: 40px; padding: 0 14px !important; font-size: 14px !important; }
+  html body:not(#_) .rc .rc-bus { height: 36px; } html body:not(#_) .rc .rc-bus input { height: 34px !important; font-size: 14px !important; } html body:not(#_) .rc .rc-bus kbd { display: none; }
+  html body:not(#_) .rc .rc-min { width: 36px !important; height: 36px !important; } html body:not(#_) .rc .rc-min svg { width: 20px; height: 20px; }
+  html body:not(#_) .rc .rc-pan { height: 100px; }
+  html body:not(#_) .rc .rc-gt { height: 16px; font-size: 11px; line-height: 16px; }
+  html body:not(#_) .rc .rc-b { height: 78px !important; min-width: 68px; max-width: 116px; padding: 8px 6px 0 !important; font-size: 12.5px !important; line-height: 15px; gap: 4px; }
+  html body:not(#_) .rc .rc-b svg { width: 26px; height: 26px; } html body:not(#_) .rc .rc-b > span { max-width: 108px; }
+  html body:not(#_) .rc .rc-col { grid-template-rows: repeat(2, 38px); gap: 2px 6px; }
+  html body:not(#_) .rc .rc-s { height: 38px !important; padding: 0 10px !important; font-size: 13px !important; line-height: 18px; max-width: 230px; gap: 8px; }
+  html body:not(#_) .rc .rc-s svg { width: 18px; height: 18px; }
+  html body:not(#_) .rc .rc-g.rc-pl > .rc-gc { width: 80px; height: 90px !important; padding: 8px 4px 0 !important; font-size: 12.5px !important; line-height: 15px; }
+  html body:not(#_) .rc .rc-g.rc-pl > .rc-gc svg { width: 26px; height: 26px; }
+  html body:not(#_) .rc .rc-r { padding: 10px 10px; } html body:not(#_) .rc .rc-r b { font-size: 14px; line-height: 20px; }
+  html body:not(#_) .rc.rc-mn.rc-ab .rc-pan { height: auto; min-height: 100px; }
+  /* Explorador */
+  html body:not(#_) .rs-arbol .nodo { min-height: 36px !important; font-size: 13px !important; padding: 2px 8px !important; }
+  html body:not(#_).rs-d1 .rs-arbol .nodo, html body:not(#_).rs-d2 .rs-arbol .nodo { min-height: 34px !important; font-size: 12.5px !important; }
+  html body:not(#_) .rs-herr input { min-height: 36px; font-size: 14px; } html body:not(#_) .rs-herr button { width: 36px; min-height: 36px; font-size: 15px; }
+  /* Barra de estado: los pasos «anterior» y «siguiente» se tocan desde aquí */
+  html body:not(#_) .rs-estado { height: 36px; font-size: 13px; } html body:not(#_).rs-marco.rs-conestado { padding-bottom: 36px; }
+  html body:not(#_) .rs-estado a, html body:not(#_) .rs-estado button { min-height: 28px !important; display: inline-flex; align-items: center; padding-left: 10px; padding-right: 10px; }
+  html body:not(#_) .rs-prop { bottom: 36px; }
+  /* Paneles acoplables: pestañas más altas y divisores que se pueden agarrar con el dedo */
+  html body:not(#_) .dk-cab { min-height: 42px; }
+  html body:not(#_) main button.dk-tab, html body:not(#_) .dk-tab { padding: 0 16px !important; font-size: 13px !important; }
+  html body:not(#_) main button.dk-b, html body:not(#_) .dk-b { padding: 0 13px !important; font-size: 16px !important; }
+  html body:not(#_) .dk-row > .dk-sep { width: 16px; } html body:not(#_) .dk-col > .dk-sep { height: 16px; }
+  html body:not(#_) .dk-sep::after { inset: 6px; background: var(--line); }
+  /* Ruta, pasos, enlaces entre módulos y botón de propiedades */
+  html body:not(#_) .rs-ruta { font-size: 12px; padding-bottom: 6px; } html body:not(#_) .rs-ruta a { display: inline-block; padding: 7px 2px; }
+  html body:not(#_) .rs-ruta .rs-pasos a { padding: 5px 10px; line-height: 18px; }
+  html body:not(#_) a.rs-ir, html body:not(#_) .rs-volver { min-height: 34px; display: inline-flex; align-items: center; padding-left: 12px; padding-right: 12px; }
+  html body:not(#_) .rs-tabsw button, html body:not(#_) .rs-tabsw a { min-height: 32px !important; padding-left: 12px !important; padding-right: 12px !important; }
+  html body:not(#_) .rs-arbol .rs-fase { line-height: 26px; padding: 0 12px; border-radius: 13px; font-size: 12px; }
+  /* Zoom de planos y vistas previas */
+  html body:not(#_) .zm-barra button { min-height: 36px !important; min-width: 40px; font-size: 15px !important; }
+  /* Casillas */
+  html body:not(#_) main input[type="checkbox"], html body:not(#_) main input[type="radio"] { width: 20px; height: 20px; }
+}
+@media (pointer: coarse) and (max-width: 900px) { html body:not(#_).rs-marco.rs-conestado { padding-bottom: 0; } }

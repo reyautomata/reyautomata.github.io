@@ -39,6 +39,7 @@ p.sub { margin: 0 0 12px; color: var(--muted); max-width: 900px; }
 .filtros { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
 .filtros input { font: 14px var(--f-body); background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; padding: 6px 10px; min-width: 240px; }
 .tabla { overflow: auto; border: 1px solid var(--line); border-radius: 6px; max-height: calc(100vh - 300px); }
+main.tz > * { min-width: 0; }   /* en pantallas angostas la tabla se desplaza dentro de su caja, no ensancha la página */
 table { border-collapse: collapse; width: 100%; font-size: 13px; min-width: 980px; }
 th, td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
 th { background: var(--panel2); color: var(--muted); font-weight: 600; position: sticky; top: 0; z-index: 1; }

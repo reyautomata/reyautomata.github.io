@@ -83,7 +83,8 @@
 
   function montar(api) {
     var d = document, raiz = d.documentElement, esc = api.esc, norm = api.norm, B = api.base;
-    var E = { min: false }; try { Object.assign(E, JSON.parse(localStorage.getItem(CLAVE) || '{}')); } catch (e) {}
+    // En pantallas táctiles la cinta parte minimizada (solo pestañas) para dejar más alto al trabajo; lo que el usuario elija después se recuerda
+    var E = { min: !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) }; try { Object.assign(E, JSON.parse(localStorage.getItem(CLAVE) || '{}')); } catch (e) {}
     function recordar() { try { localStorage.setItem(CLAVE, JSON.stringify(E)); } catch (e) {} }
     var movil = window.matchMedia('(max-width: 900px)');
 
