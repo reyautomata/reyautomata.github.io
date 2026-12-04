@@ -655,6 +655,7 @@
         var v = enSenal ? (c.clase === 'f' ? c.senales[0][k === 'tagC' ? 'cable' : 'cableSpec'] : c.senales[0][k === 'tagC' ? 'cable2' : 'cable2Spec']) : x[k];
         var ph = c.auto[k] == null ? '' : c.auto[k];
         if (enSenal) { var cfg = E().cfg; ph = k === 'tagC' ? (c.clase === 'f' ? ISA.compacto(c.senales[0].tag) + ((c.senales[0].tipo === 'AI' || c.senales[0].tipo === 'AO') ? cfg.sufCableA : cfg.sufCableD) : 'C-' + ISA.compacto(c.senales[0].jb)) : (c.clase === 'f' ? A.resolver(c.senales[0]).cableSpec : cfg.cableMultipar); }
+        if ((k === 'tipo' || k === 'diseno') && window.RECables) return window.RECables.celda(c, k, v || '', String(ph).replace(/\n/g, ' · '), enSenal);   // lista de cables estándar (cables-std.js)
         return '<td><input data-k="' + k + '" value="' + esc(v || '') + '" placeholder="' + esc(String(ph).replace(/\n/g, ' · ')) + '"' + (enSenal ? ' class="enlazado" title="Compartido con el listado de E/S y el diagrama de lazo"' : '') + '></td>';
       }).join('') + '</tr>';
     }).join('') || '<tr><td colspan="' + (CC.length + 3) + '" class="vacio">Sin circuitos. Se generan al agregar señales en el listado de E/S; usa «+ Agregar circuito» para comunicaciones u otros cables.</td></tr>';
@@ -667,6 +668,14 @@
   $('#tablaCirc').addEventListener('input', function (ev) {
     var x = ev.target, k = x.dataset.k, tr = x.closest('tr[data-c]'); if (!k || !tr) return;
     var c = filaC(tr.dataset.c); if (!c) return;
+    if (x.tagName === 'SELECT') {   // lista de cables estándar: «Otro» pasa a casilla de texto; un diseño de la lista trae su tipo de cable
+      if (x.value === '__otro') { window.RECables.aTexto(x, k === 'diseno' && (c.clase === 'f' || c.clase === 'm') ? (c.senales[0][c.clase === 'f' ? 'cableSpec' : 'cable2Spec'] || '') : ((c.x || {})[k] || '')); return; }
+      escribirCirc(c, k, x.value);
+      if (k === 'diseno') { var c2 = filaC(tr.dataset.c) || c, tp = x.value ? window.RECables.tipoDe(x.value) : ''; if (tp !== (c2.auto.tipo || '') || (c2.x && c2.x.tipo)) escribirCirc(c2, 'tipo', tp && tp !== c2.auto.tipo ? tp : ''); }
+      var yS = window.scrollY, cK = tr.dataset.c; pintarTablaC(); window.scrollTo(0, yS);
+      var nS = [].filter.call(document.querySelectorAll('#tablaCirc tr[data-c]'), function (r) { return r.dataset.c === cK; })[0]; if (nS) { nS = nS.querySelector('[data-k="' + k + '"]'); if (nS) nS.focus(); }
+      cambioC(); return;
+    }
     escribirCirc(c, k, k === 'tagC' ? x.value.toUpperCase() : x.value);
     if (k === 'tagC' && c.clase === 'm') { var y = window.scrollY; pintarTablaC(); window.scrollTo(0, y); var n = document.querySelector('#tablaCirc tr[data-c="m:' + (x.value.toUpperCase() || 'C-' + ISA.compacto(c.senales[0].jb)) + '"] input[data-k="tagC"]'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }
     cambioC();

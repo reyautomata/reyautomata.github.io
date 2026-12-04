@@ -4,7 +4,8 @@
  * instrumentos, el listado de circuitos y el unilineal que lo alimenta. Al llegar, la fila queda destacada. */
 (function () {
   'use strict';
-  if (window.self !== window.top) return;
+  var EN_IC = window.self !== window.top && window.name === 'reyengi-ic';   // ReyEngi Instrumentación abre el módulo dentro de su ventana y sí quiere los enlaces
+  if (window.self !== window.top && !EN_IC) return;
   var Z = function () { return window.__LAZOS; }, pop = null, ancla = null;
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var st = document.createElement('style');
@@ -31,9 +32,10 @@
       if (v !== 'inst') o.push({ t: 'Listado de instrumentos', v: 'inst' });
       if (v !== 'circ') o.push({ t: 'Listado de circuitos', v: 'circ' });
       if (td && v !== 'uni') o.push({ t: 'Unilineal ' + td.tag + ' (su alimentación)', v: 'uni', tab: td.id });
+      if (EN_IC) o = o.filter(function (x) { return x.v !== 'uni'; });   // el unilineal no forma parte de esa edición
       return { tit: tag, sub: s.desc || s.servicio || 'Instrumento del listado de E/S', op: o };
     }
-    if (tb) { if (v !== 'uni') o.push({ t: 'Unilineal ' + tb.tag, v: 'uni', tab: tb.id }); if (v !== 'circ') o.push({ t: 'Listado de circuitos', v: 'circ' }); return o.length ? { tit: tag, sub: tb.nombre || 'Tablero de distribución', op: o } : null; }
+    if (tb && !EN_IC) { if (v !== 'uni') o.push({ t: 'Unilineal ' + tb.tag, v: 'uni', tab: tb.id }); if (v !== 'circ') o.push({ t: 'Listado de circuitos', v: 'circ' }); return o.length ? { tit: tag, sub: tb.nombre || 'Tablero de distribución', op: o } : null; }
     return null;
   }
   // Al llegar: se abre la pestaña que contiene el tag, se desplaza hasta él y queda destacado unos segundos

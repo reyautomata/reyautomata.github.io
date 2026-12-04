@@ -328,6 +328,29 @@ html:root[data-theme="light"] .node[aria-current="true"] .k{color:#FFFFFF}
 .vprevw{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--paper)}
 svg.hoja.vprev{display:block;width:100%;min-width:560px;height:auto}
 tr.sel td{background:var(--accS)}
+/* Enlaces entre documentos: botón flotante */
+.enlf{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
+.enlf>*{pointer-events:auto}
+.enlb{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.enlk,.enlv{border-radius:999px;padding:8px 14px;font:600 12.5px var(--f-body);box-shadow:0 8px 22px rgba(0,0,0,.35);border:1px solid var(--acc);display:inline-flex;align-items:center;gap:6px;min-height:36px}
+.enlk{background:var(--panel);color:var(--fg)}
+.enlk b{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:var(--acc);color:#1B0D02;font-size:11px;padding:0 4px}
+.enlk[aria-expanded="true"],.enlv{background:var(--acc);color:#1B0D02}
+.enlk[aria-expanded="true"] b{background:#1B0D02;color:var(--acc)}
+html:root[data-theme="light"] .enlk b,html:root[data-theme="light"] .enlk[aria-expanded="true"],html:root[data-theme="light"] .enlv{color:#FFFFFF}
+html:root[data-theme="light"] .enlk[aria-expanded="true"] b{background:#FFFFFF;color:var(--acc)}
+.enlp{width:min(350px,calc(100vw - 32px));max-height:min(540px,calc(100vh - 150px));overflow:auto;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--acc);border-radius:8px;box-shadow:0 16px 40px rgba(0,0,0,.4);padding:12px;display:flex;flex-direction:column;gap:8px}
+.enlp header{display:flex;gap:8px;align-items:flex-start}.enlp header b{flex:1;font:600 14px var(--f-disp)}
+.enlx{border:0;background:transparent;color:var(--fg);padding:2px 6px;border-radius:4px}.enlx:hover{background:var(--hover)}
+.enll{display:flex;flex-direction:column;gap:6px}
+.enli{display:flex;gap:10px;align-items:flex-start;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.enli:hover{border-color:var(--acc)}
+.enli>span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}.enli>span:last-child>span{font-size:12px;color:var(--mut)}
+.node.enl{box-shadow:inset 0 0 0 1px var(--acc)}
+.node.enl[aria-current="true"]{box-shadow:inset 3px 0 0 var(--acc),inset 0 0 0 1px var(--acc)}
+.node.enl::after{content:"⇄";color:var(--acc);font-weight:700;margin-left:6px;flex:none}
+#toast{bottom:calc(62px + env(safe-area-inset-bottom,0px))}
+@media print{.enlf{display:none}}
 @media (max-width:880px){.app{background:none}.tree{background:var(--panel)}.embw{height:78vh}.pmini{width:100%}.wbl{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}.wbl.cbody{padding:12px}}
 </style>
 <div class="app" id="app">
@@ -652,7 +675,7 @@ const docDe=(M,ent,f)=>M.docs.find(d=>d.ent===ent&&(!f||f(d)));
    Fila: [tema, requisito, valor base, (sin uso), usado por la suite] */
 const CRIT_DOC='';
 const CRIT_BASE={an:'1x1p+Sh #16AWG',p24:'1x1p+Sh #16AWG',p120:'1x3c #14AWG',dos:'1x3c #14AWG',dis:'1x4c #14AWG',di1:'1x3c #14AWG',dmin:'3/4"',cmat:'acero galvanizado',jbmat:'acero inoxidable 316 IP66',rpares:20};
-const CR=()=>({...CRIT_BASE,...(S.crit||{})});
+const CR=()=>({...CRIT_BASE,...(S.crit||{}),...critLazos()});
 const CRIT=[
  ["Normas y códigos","Simbología e identificación","ISA 5.1 (P&ID y tags), ISA 5.4 (diagramas de lazo), ISA 20 (hojas de datos)","",1],
  ["Normas y códigos","Buses de campo","IEC 61158 (FF H1 / Profibus), IEC 61784","",0],
@@ -1473,7 +1496,8 @@ function vistaDeUrl(u){const p=u.pathname,h=u.hash;
   if(/\/lazos\//.test(p)){if(/^#inst/.test(h))return ['lin'];if(/^#circ/.test(h))return ['lci'];if(/^#io/.test(h))return ['lio','io'];if(/^#mod/.test(h))return ['lio','mod'];if(/^#doc/.test(h))return ['lio','doc'];if(/^#lazo/.test(h))return ['laz'];return null;}
   if(/\/hojas-datos\//.test(p))return ['hd'];if(/\/especificaciones\//.test(p))return ['et'];if(/\/proyectos\//.test(p))return ['proy'];if(/montajes\.html/.test(p))return ['mont'];return null;}
 /* Un enlace a otro módulo no saca de la aplicación: se abre aquí dentro, en el paso que le corresponde */
-function abrirUrl(href,titulo){let u;try{u=new URL(href,location.href);}catch(e){return false;}if(u.origin!==location.origin)return false;
+function abrirUrl(href,titulo){const de=nodoDe(S.vista),r=abrirUrl0(href,titulo);if(r&&nodoDe(S.vista)!==de){VOLVER=de;pintaEnl();}return r;}
+function abrirUrl0(href,titulo){let u;try{u=new URL(href,location.href);}catch(e){return false;}if(u.origin!==location.origin)return false;
   const m=/#ins=(.+)$/.exec(u.hash);if(m&&/\/visores\/(index\.html)?$/.test(u.pathname)){const t=decodeURIComponent(m[1]),k=XC()?XC().clave(t):t,i=S.ins.find(x=>(XC()?XC().clave(x.tag):x.tag)===k);if(i){S.sel=i.tag;ir('traza');}else ir('ins');return true;}
   if(/\/trazabilidad\//.test(u.pathname)){const t=u.searchParams.get('tag')||'',k=XC()?XC().clave(t):t,i=S.ins.find(x=>(XC()?XC().clave(x.tag):x.tag)===k);if(i)S.sel=i.tag;ir('traza');return true;}
   const v=vistaDeUrl(u);if(v){if(v[1])EMBSUB[v[0]]=v[1];EMBOVR[v[0]]=u.href;ir('emb:'+v[0]);return true;}
@@ -1484,21 +1508,30 @@ V.emb=(M,id)=>{const e=id==='url'?{t:EMBT,lead:'Módulo de la suite completa, ab
   const sub=e.sub?`<div class="seg" role="tablist" aria-label="Partes de ${esc(e.t)}">${e.sub.map(s=>`<button role="tab" data-ic="sub:${id}:${s[0]}" aria-selected="${(EMBSUB[id]||e.sub[0][0])===s[0]}">${esc(s[1])}</button>`).join('')}</div>`:'';
   const alt=id==='laz'?`<div class="seg" role="tablist" aria-label="Tipo de diagrama"><button role="tab" aria-selected="true" data-v="emb:laz">Diagramas ISA-5.4 (A3)</button><button role="tab" aria-selected="false" data-v="ent:laz" title="Plano de lazo con la viñeta tipo y el formato de lámina elegidos en el paso 5">Planos con viñeta del proyecto</button></div>`:'';
   const cod=ds.length&&id!=='laz'?`<span class="note">N° de documento</span><span class="mono">${esc(ds[0].code)}</span>${ds.length>1?`<span class="note">y ${ds.length-1} más</span>`:''}<span class="chip${ent.f[fi()]?'':' n'}">${ent.f[fi()]?'Rev. '+REV[S.fase]:'No se emite en esta fase'}</span>`:'';
-  return `${cabW(M,e.n,e.t,e.lead,sub+alt+cod)}
+  const cabl=['lin','lci','lio','laz'].includes(id)?`<button class="btn mini" data-ic="cables" title="Elegir el cable estándar del proyecto para señales, troncales y alimentación; vale para los listados y los diagramas de lazo">Cables estándar…</button>`:'';
+  return `${cabW(M,e.n,e.t,e.lead,sub+alt+cod+cabl)}
   <div class="embw" id="embw"><iframe id="emb" name="reyengi-ic" title="${esc(e.t)}" data-id="${esc(id)}"></iframe><div class="embcarga" id="embcarga">Cargando…</div></div>`;};
 function ajustaEmb(){const w=document.getElementById('embw');if(!w)return;if(matchMedia('(max-width:880px)').matches){w.style.height=Math.round(innerHeight*0.84)+'px';return;}const r=w.getBoundingClientRect();w.style.height=Math.max(420,innerHeight-(r.top+scrollY)-14)+'px';}
 function vestirEmb(fr,id){let d=null;try{d=fr.contentDocument;}catch(e){}const fin=()=>{fr.classList.add('lista');const c=document.getElementById('embcarga');if(c)c.hidden=true;};
   if(!d||!d.documentElement||!d.head){fin();return;}
   if(!d.getElementById('ic-estilo')){const st=d.createElement('style');st.id='ic-estilo';st.textContent=CSS_EMB;d.head.appendChild(st);
     d.addEventListener('click',ev=>{const a=ev.target&&ev.target.closest&&ev.target.closest('a[href]');if(!a||a.hasAttribute('download')||a.target==='_blank')return;const h=a.getAttribute('href')||'';if(!h||h[0]==='#'||/^(blob|data|javascript|mailto):/.test(h))return;
-      let u;try{u=new URL(a.href,d.baseURI);}catch(e){return;}if(u.origin!==location.origin||u.pathname===d.location.pathname)return;ev.preventDefault();ev.stopPropagation();abrirUrl(u.href,a.textContent);},true);}
+      let u;try{u=new URL(a.href,d.baseURI);}catch(e){return;}if(u.origin!==location.origin||u.pathname===d.location.pathname)return;ev.preventDefault();ev.stopPropagation();abrirUrl(u.href,a.textContent);},true);
+    fr.contentWindow.addEventListener('hashchange',()=>{if(!S.vista.startsWith('emb:')||!document.body.contains(fr))return;let u;try{u=new URL(fr.contentWindow.location.href);}catch(e){return;}const v=vistaDeUrl(u),cur=S.vista.slice(4);if(!v)return;
+      if(v[0]===cur){const e=EMB[cur];if(v[1]&&e&&e.sub&&(EMBSUB[cur]||e.sub[0][0])!==v[1]){EMBSUB[cur]=v[1];document.querySelectorAll('.seg [data-ic^="sub:'+cur+':"]').forEach(b=>b.setAttribute('aria-selected',b.dataset.ic==='sub:'+cur+':'+v[1]));}return;}
+      seguirEmb(v);});}
   d.documentElement.classList.add('ic-emb');d.documentElement.classList.toggle('ic-sinbarra',/\/lazos\//.test(d.location.pathname));
   try{fr.contentWindow.dispatchEvent(new Event('resize'));}catch(e){}
   setTimeout(fin,/\/lazos\//.test(d.location.pathname)?380:0);}   // los paneles del módulo se arman un instante después de cargar
 function montarEmb(id){const fr=document.getElementById('emb');if(!fr)return;ajustaEmb();
   fr.addEventListener('load',()=>{if(fr.getAttribute('src'))vestirEmb(fr,id);});
-  const cargar=()=>{if(!document.body.contains(fr))return;fr.src=urlEmb(id);pintaArbol(modelo());};
+  const cargar=()=>{if(!document.body.contains(fr))return;fr.src=urlEmb(id);pintaArbol(modelo());pintaEnl();};
   cruzar(true,true).then(cargar,cargar);}
+function seguirEmb(v){const de=nodoDe(S.vista),id=v[0];if(!EMB[id])return;if(v[1])EMBSUB[id]=v[1];S.vista='emb:'+id;try{localStorage.setItem('reyengi-ic-vista',S.vista)}catch(e){}save();
+  const M=modelo(),vw=document.querySelector('#main .vw'),w=document.getElementById('embw'),fr=document.getElementById('emb');if(!vw||!w||!fr){render();return;}
+  const t=document.createElement('div');t.innerHTML=V.emb(M,id);const e=t.querySelector('#embw');if(e)e.remove();
+  while(vw.firstChild&&vw.firstChild!==w)vw.firstChild.remove();while(t.firstChild)vw.insertBefore(t.firstChild,w);
+  fr.dataset.id=id;fr.title=EMB[id].t;pintaArbol(M);if(de!==nodoDe(S.vista))VOLVER=de;pintaEnl();ajustaEmb();try{fr.contentWindow.dispatchEvent(new Event('resize'));}catch(err){}}
 function subEmb(id,k){const e=EMB[id];if(!e||!e.sub)return;const antes=(urlEmb(id)||'').split('#')[0];EMBSUB[id]=k;const s=e.sub.find(x=>x[0]===k),fr=document.getElementById('emb');
   document.querySelectorAll('.seg [data-ic^="sub:'+id+':"]').forEach(b=>b.setAttribute('aria-selected',b.dataset.ic==='sub:'+id+':'+k));
   if(!fr||!fr.contentWindow||s[2].split('#')[0]!==antes){render();return;}
@@ -1593,10 +1626,49 @@ function vistaPlanos(M,id,ent0){let p=id?S.planos.find(x=>x.id===id):null;const 
   ${win('lista',esL?'Lazos':'Detalles','l',`<div class="lzl">${lista}</div>`)}${win('plano','Plano','i',hoja)}
   ${p?win('vin','Viñeta','b',pends+cuerpoCajon('vin',p,i,M,pe),'cbody'):''}${p&&esL&&i?win('ins','Instrumento','b',cuerpoCajon('ins',p,i,M,pe),'cbody')+win('tar','Típico y tarjetas','b',cuerpoCajon('tar',p,i,M,pe),'cbody'):''}${p?win('rev','Revisiones','b',cuerpoCajon('rev',p,i,M,pe),'cbody'):''}${win('acc','Acciones','d',acc)}`;}
 
+/* ---------- Cables estándar: los que se eligen en los listados valen también para los planos con viñeta ---------- */
+let CRLZ=null,CRLZT=0;
+function critLazos(){const t=Date.now();if(CRLZ&&t-CRLZT<400)return CRLZ;const o={},n=x=>String(x||'').toUpperCase().replace(/\s+/g,' ').trim();
+  try{if(PR){const c=(PR.leer('lazos',{})||{}).cfg||{};
+    if(c.cableAnalogico&&n(c.cableAnalogico)!==n('1x1p+sh 16 AWG'))o.an=c.cableAnalogico;
+    if(c.cableAlim&&n(c.cableAlim)!==n('1x3C #14 AWG'))o.p120=c.cableAlim;}}catch(e){}
+  CRLZ=o;CRLZT=t;return o;}
+
+/* ---------- Enlaces entre documentos: botón flotante ----------
+   Muestra con qué documentos comparte datos la pantalla abierta, los marca en el árbol y lleva a cada uno;
+   al llegar por un enlace queda «← Volver a …» para regresar. */
+const ENL={
+ 'ins':[['emb:lin','Cada instrumento es una fila del listado'],['emb:lio','Sus señales entran al listado de E/S'],['emb:lci','Un circuito por cada señal cableada'],['emb:laz','Un diagrama por lazo'],['ent:det','Un detalle de montaje por familia'],['emb:hd','El tag entra en la tabla de aplicación de su hoja'],['emb:et','Una especificación por familia']],
+ 'emb:lin':[['ins','Toma los instrumentos de la base'],['emb:lio','Descripción, servicio y P&ID compartidos con el listado de E/S'],['emb:laz','Lleva el N° de diagrama de lazo de cada tag'],['emb:hd','Lleva el N° de hoja de datos de cada tag'],['emb:et','Lleva el N° de especificación técnica']],
+ 'emb:lci':[['emb:lio','Un circuito por cada señal del listado de E/S'],['emb:laz','El N° y el diseño del cable son los del diagrama de lazo'],['ins','Cada circuito nace de un instrumento de la base']],
+ 'emb:lio':[['ins','Señales de los instrumentos de la base'],['emb:lci','Cada señal genera su circuito'],['emb:laz','Tarjeta, canal y bornes pasan al diagrama de lazo'],['emb:lin','Descripción, servicio y P&ID compartidos']],
+ 'vin':[['emb:laz','Los planos de lazo «con viñeta del proyecto» usan esta viñeta y este formato'],['ent:det','Los detalles de montaje usan esta viñeta y este formato']],
+ 'emb:laz':[['emb:lio','Señales, tarjetas y canales del listado de E/S'],['emb:lci','Cables del listado de circuitos'],['vin','Viñeta y formato del paso 5 (planos con viñeta del proyecto)'],['ins','Un lazo por instrumento cableado de la base']],
+ 'ent:det':[['ins','Un detalle por familia de instrumentos de la base'],['vin','Viñeta y formato del paso 5']],
+ 'emb:hd':[['ins','Cada tag de la base entra en la tabla de aplicación de su hoja'],['emb:et','Las hojas se citan en la especificación de su familia'],['emb:lin','El listado lleva el N° de hoja de cada tag']],
+ 'emb:et':[['ins','Una especificación por familia de instrumentos de la base'],['emb:hd','Hojas de datos relacionadas'],['emb:lin','El listado lleva el N° de especificación']]
+};
+let VOLVER=null,ENLAB=false;
+function nomNodo(M,v){const it=arbol(M).flatMap(g=>g.items).find(x=>x.v===v);return it||{nm:v,k:''};}
+function pintaEnl(){let f=document.getElementById('enlf');if(!f){f=document.createElement('div');f.id='enlf';f.className='enlf';document.body.appendChild(f);}
+  const M=LASTM||modelo(),n=nodoDe(S.vista),L=ENL[n]||[],yo=nomNodo(M,n),vv=VOLVER&&VOLVER!==n?nomNodo(M,VOLVER):null,sel=S.sel&&M.ins.some(i=>i.tag===S.sel)&&n!=='ins';
+  f.innerHTML=`${ENLAB?`<div class="enlp" role="dialog" aria-label="Enlaces entre documentos"><header><b>Enlaces de «${esc(yo.nm)}»</b><button class="enlx" data-ic="enl" aria-label="Cerrar">✕</button></header>
+    ${L.length?`<p class="note">Lo que cambias aquí llega a estos documentos, y al revés. Quedan marcados en el árbol.</p><div class="enll">${L.map(([v,t])=>{const o=nomNodo(M,v);return `<button class="enli" data-enl="${esc(v)}"><span class="paso">${esc(o.k||'⇄')}</span><span><b>${esc(o.nm)}</b><span>${esc(t)}</span></span></button>`;}).join('')}</div>`:'<p class="note">Esta pantalla reúne el cruce de todos los documentos; no tiene enlaces propios.</p>'}
+    ${sel?`<button class="btn" data-enl="traza">Ver el cruce del tag ${esc(S.sel)}</button>`:''}</div>`:''}
+   <div class="enlb">${vv?`<button class="enlv" data-ic="volver" title="Volver a la pantalla desde la que llegaste">← Volver a ${esc(vv.nm)}</button>`:''}<button class="enlk" data-ic="enl" aria-expanded="${ENLAB}" title="Documentos enlazados con esta pantalla"><span aria-hidden="true">⇄</span> Enlaces${L.length?`<b>${L.length}</b>`:''}</button></div>`;
+  document.querySelectorAll('#tree .node.enl').forEach(x=>x.classList.remove('enl'));
+  if(ENLAB)L.forEach(([v])=>{const x=document.querySelector('#tree .node[data-v="'+v+'"]');if(x)x.classList.add('enl');});}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ENLAB){ENLAB=false;pintaEnl();}});
+
 /* ---------- Eventos propios (antes que los de la base) ---------- */
 document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;let el;const para=()=>{e.preventDefault();e.stopPropagation();};
+  if(t.closest('#tree')||t.closest('.pmini'))VOLVER=null;   // al moverse por el árbol o por Anterior/Siguiente ya no hay un «volver»
+  if(el=t.closest('[data-enl]')){para();const de=nodoDe(S.vista),v=el.dataset.enl;ENLAB=false;VOLVER=de;ir(v);if(nodoDe(S.vista)===de){VOLVER=null;pintaEnl();}return;}
   if(el=t.closest('[data-ic]')){const a=el.dataset.ic;para();
     if(a==='tema'){try{localStorage.setItem('reyengi-tema',temaIC()==='claro'?'oscuro':'claro')}catch(err){}ponTema();render();return;}
+    if(a==='enl'){ENLAB=!ENLAB;pintaEnl();return;}
+    if(a==='volver'){const v=VOLVER;VOLVER=null;if(v)ir(v);else pintaEnl();return;}
+    if(a==='cables'){const fr=document.getElementById('emb');try{fr.contentWindow.RECables.abrir();}catch(err){toast('El listado aún se está cargando; inténtalo en un momento.');}return;}
     if(a==='cruzar'){cruzar(false,true).then(()=>{if(!S.vista.startsWith('emb:'))render();});return;}
     if(a==='det-todos'){const M=modelo();let n=0;M.docs.filter(d=>d.ent==='det'&&d.key&&!tienePlano(d)).forEach(d=>{crearDoc('det',d.key);n++;});save();ir('ent:det');toast(n+' detalle(s) de montaje dibujados.');return;}
     if(a.startsWith('vent:')){abrirVent(a.slice(5));return;}
@@ -1880,7 +1952,7 @@ function render(){const __sc=capturaVent();
   document.getElementById('fases').innerHTML=FASES.map(([k,n])=>`<button data-f="${k}" aria-pressed="${S.fase===k}">${n}</button>`).join('');
   pintaArbol(M);const v=S.vista;
   const html=v.startsWith('emb:')?V.emb(M,v.slice(4)):v.startsWith('plano:')?vistaPlanos(M,v.slice(6)):v==='ent:laz'||v==='ent:det'?vistaPlanos(M,null,v.slice(4)):(V[v]||V.inicio)(M);
-  const main=document.getElementById('main');main.innerHTML=`<div class="vw ancho${v.startsWith('emb:')?' embv':''}">${html}</div>`;pintaCruz();ventanas(__sc);if(v.startsWith('emb:'))montarEmb(v.slice(4));else autoCruz();
+  const main=document.getElementById('main');main.innerHTML=`<div class="vw ancho${v.startsWith('emb:')?' embv':''}">${html}</div>`;pintaCruz();pintaEnl();ventanas(__sc);if(v.startsWith('emb:'))montarEmb(v.slice(4));else autoCruz();
   if(v==='ins')llenaIns();if(v.startsWith('plano:'))montarVisor(null,M);}
 function llenaIns(){const t=document.getElementById('i-tipo'),c=document.getElementById('i-con'),a=document.getElementById('i-alim');if(!t)return;
   c.innerHTML=TIPOS[t.value].ok.map(k=>`<option value="${k}">${k} · ${esc(CONEX[k].proto)}</option>`).join('');a.innerHTML=TIPOS[t.value].alims.map(k=>`<option value="${k}">${esc(ALIMN[k]||k)}</option>`).join('');}
