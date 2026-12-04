@@ -2,7 +2,7 @@
  * Solo se define qué bloque de la sección va en cada panel; el motor de cada entregable no cambia. */
 (function () {
   'use strict';
-  if (!window.REMesaModulo || window.self !== window.top) return; // dentro de otra mesa o del generador se usa el diseño simple
+  if (!window.REMesaModulo || (window.self !== window.top && window.name !== 'reyengi-ic')) return; // dentro de otra mesa o del generador se usa el diseño simple; ReyEngi Instrumentación («reyengi-ic») sí usa los paneles
   var $ = function (q) { return document.querySelector(q); };
   function caja(id) { return function (s) { var t = s.querySelector(id); return t ? t.closest('.tscroll') : null; }; }       // tabla con su marco
   function antes(id) { return function (s) { var t = s.querySelector(id); t = t && t.closest('.tscroll'); var h = t && t.previousElementSibling; while (h && !h.classList.contains('herr')) h = h.previousElementSibling; return h; }; } // barra de botones de esa tabla
