@@ -10,10 +10,9 @@
 <script src="../proyectos.js"></script>
 <script src="../cruces.js"></script>
 <script src="../fotos.js"></script>
+<link rel="stylesheet" href="../mesa/dock.css">
+<script src="../mesa/dock.js"></script>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
 /* Layout: consola de ingeniería — barra de proyecto arriba, árbol fijo a la izquierda, área de trabajo a la derecha */
 :root{
@@ -198,57 +197,138 @@ tr.grph td{background:var(--sunk);font-family:var(--f-disp);font-size:11px;lette
 .pasos{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:14px}
 .pasos .note{font-family:var(--f-mono)}
 
-/* ---------- ReyEngi Instrumentación: resumen, pasos, cruce por tag y módulos abiertos dentro de la ventana ---------- */
+/* ---------- ReyEngi Instrumentación ----------
+   Colores y tipografía de la suite (capa Fluent: gris neutro y acento naranjo) y ventanas acoplables (mesa/dock.css). */
+html:root[data-theme]{
+  --bg:#202020; --panel:#2B2B2B; --sunk:#323232; --fg:#FFFFFF; --mut:#C8C8C8; --line:#3F3F3F;
+  --acc:#FF8C32; --accS:rgba(255,140,50,.16); --hot:#F2C661; --hotS:rgba(242,198,97,.13);
+  --ok:#6CCB5F; --okS:rgba(108,203,95,.14); --pre:#F2C661; --preS:rgba(242,198,97,.13); --no:#8E8E8E;
+  --f-disp:"Segoe UI Variable Display","Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif;
+  --f-body:"Segoe UI Variable Text","Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif;
+  --f-mono:"Cascadia Mono",Consolas,"Courier New",monospace;
+  /* nombres que usan los paneles acoplables de la suite */
+  --muted:var(--mut); --panel2:var(--sunk); --accent:var(--acc); --accent-ink:#FFB070; --sel:#60CDFF; --hover:rgba(255,255,255,.06);
+  color-scheme:dark}
+html:root[data-theme="light"]{
+  --bg:#F3F3F3; --panel:#FFFFFF; --sunk:#EDEDED; --fg:#1A1A1A; --mut:#5C5C5C; --line:#DCDCDC;
+  --acc:#C2540A; --accS:rgba(194,84,10,.10); --hot:#8A5300; --hotS:#FBEFD9;
+  --ok:#0F7B0F; --okS:#E2F2E2; --pre:#8A5300; --preS:#FBEFD9; --no:#8A8A8A;
+  --accent-ink:#9A4208; --sel:#005FB8; --hover:rgba(0,0,0,.05);
+  color-scheme:light}
+body{font-size:13px}
+.top{padding-block:8px}
+.brand b{font-size:15px;font-weight:600}
+.fases button{padding:5px 12px;font-size:12.5px}
+.btn{border-radius:4px;padding:5px 12px}
+.btn.pri{color:#1B0D02}
+html:root[data-theme="light"] .btn.pri,html:root[data-theme="light"] .fases button[aria-pressed="true"],html:root[data-theme="light"] .paso,html:root[data-theme="light"] .seg button[aria-selected="true"]{color:#FFFFFF}
+.fases button[aria-pressed="true"],.paso,.seg button[aria-selected="true"]{color:#1B0D02}
+.fases,.seg{border-radius:4px}
+input,select{border-radius:4px;padding:5px 9px}
+.card,.stat,.tw,.pasoc{border-radius:8px}
+.tree{padding-top:4px}
+.node{border-radius:4px;padding:6px 8px}
+.node[aria-current="true"]{background:var(--hover);color:var(--fg);box-shadow:inset 3px 0 0 var(--acc)}
+.sec>h3{letter-spacing:.06em}
+main{padding-block:12px 14px}
+.vw{gap:10px}
 .cruz{font-size:12px;display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 10px;border:1px solid var(--line);white-space:nowrap}
 .cruz.ok{color:var(--ok);background:var(--okS);border-color:transparent}
 .cruz.pend{background:var(--hotS);border-color:transparent;padding:0}
 .cruz.pend button{border:0;background:transparent;color:var(--hot);font-weight:600;padding:4px 10px;font-size:12px}
-.paso{display:inline-grid;place-items:center;width:26px;height:26px;flex:none;border-radius:50%;background:var(--acc);color:var(--panel);font-family:var(--f-disp);font-size:13px;font-weight:700}
-h1 .paso{margin-right:10px;vertical-align:4px}
+.paso{display:inline-grid;place-items:center;width:24px;height:24px;flex:none;border-radius:50%;background:var(--acc);font-family:var(--f-disp);font-size:12.5px;font-weight:700}
+h1 .paso{margin-right:10px;vertical-align:3px}
 .node .k{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:50%;background:var(--sunk);color:var(--fg);font-weight:600}
-.node[aria-current="true"] .k{background:var(--acc);color:var(--panel)}
-.pasosg{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
-.pasoc{display:flex;align-items:flex-start;gap:12px;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.node[aria-current="true"] .k{background:var(--acc);color:#1B0D02}
+html:root[data-theme="light"] .node[aria-current="true"] .k{color:#FFFFFF}
+.embcab{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 20px}
+.embcab h1{font-size:20px;line-height:28px;font-weight:600;margin:0}
+.embcab .lead{font-size:12.5px;margin-top:2px;max-width:96ch}
+.pmini{display:inline-flex;gap:8px;flex-wrap:wrap}
+.embbar{gap:8px 14px;font-size:12.5px}
+.seg{display:inline-flex;border:1px solid var(--line);overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:transparent;padding:5px 14px;font-size:12.5px;color:var(--mut)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-selected="true"]{background:var(--acc);font-weight:600}
+.embw{position:relative;overflow:hidden;height:70vh;min-height:420px}
+.embw iframe{width:100%;height:100%;border:0;display:block;opacity:0;transition:opacity .15s}
+.embw iframe.lista{opacity:1}
+.embcarga{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:13px;pointer-events:none}
+/* Ventanas acoplables en las pantallas propias: mismo aspecto que en los módulos de la suite */
+.ichost{min-height:430px}
+.ichost .dk-grupo{background:var(--panel);border:1px solid var(--line);border-radius:8px;animation:none}
+.ichost .dk-grupo:focus-within{border-color:var(--line);box-shadow:none}
+.ichost .dk-cab{background:var(--panel);border-bottom:1px solid var(--line);min-height:32px}
+.ichost .dk-tab{border-right:0;color:var(--mut);border-radius:4px;margin:4px 0 4px 4px;font:400 12.5px/16px var(--f-body);padding:0 10px}
+.ichost .dk-tab:hover{background:var(--hover);color:var(--fg)}
+.ichost .dk-tab.on{background:transparent;color:var(--fg);font-weight:600}
+.ichost .dk-tab.on::before{top:auto;bottom:-1px;left:12px;right:12px;height:3px;border-radius:2px;background:var(--acc);box-shadow:none}
+.ichost .dk-b{border-radius:4px}
+.icp{padding:12px 14px}
+.wbl{display:flex;flex-direction:column;gap:10px;min-width:0}
+.dk-cont .wtit{display:none}
+.wtit{font-family:var(--f-disp);font-size:15px;margin:0}
+.wsub{font:600 11px var(--f-disp);letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:8px 0 0}
+.wbl.cbody{padding:0}
+.wbl .pends{padding:0 0 10px;border-bottom:1px solid var(--line)}
+.wbl .tw{border-radius:6px}
+.form.col1,.dk-cont[data-lado="d"] .form,.dk-cont[data-lado="l"] .form{grid-template-columns:minmax(0,1fr)}
+.dk-cont[data-lado="b"] .form,.dk-cont[data-lado="i"] .form{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+.ichost svg.hoja:not(.vprev){min-width:0}
+.ichost .hojaw{overflow:hidden}
+.ichost .vz-bar{padding:6px 8px;border-bottom:1px solid #C9D2DB}
+.ichost .vz-bar input[type=search]{background:#fff;color:#13201F}
+.ichost .vz-bar label{flex-direction:row;color:#3A4A52;padding:0;border:0}
+.ichost .vz-bar+*,.ichost .hojaw>.note{color:#3A4A52}
+.app{background:linear-gradient(90deg,var(--panel) 0,var(--panel) 289px,var(--line) 289px,var(--line) 290px,transparent 290px)}
+.tree{border-right-color:transparent;background:transparent}
+.dk-cont[data-lado="b"] .chain{columns:2 320px;column-gap:24px}.dk-cont[data-lado="b"] .chain li{break-inside:avoid}
+.dk-cont[data-lado="b"] .wbl.cbody{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px 12px;align-items:end}
+.dk-cont[data-lado="b"] .wbl.cbody>p.note:not(.mono),.dk-cont[data-lado="b"] .wbl.cbody>.pends,.dk-cont[data-lado="b"] .wbl.cbody>.impacto,.dk-cont[data-lado="b"] .wbl.cbody>.tw,.dk-cont[data-lado="b"] .wbl.cbody>table,.dk-cont[data-lado="b"] .wbl.cbody>.row,.dk-cont[data-lado="b"] .wbl.cbody>.btn.pri{grid-column:1/-1}
+.dk-cont[data-lado="b"] .wbl.cbody>.btn.pri{justify-self:start}
+.dk-cont[data-lado="b"] .stats{display:flex;flex-wrap:wrap;gap:8px}
+.dk-cont[data-lado="b"] .stat{display:flex;align-items:baseline;gap:8px;padding:6px 12px}
+.dk-cont[data-lado="b"] .stat b{font-size:18px}
+.wbl .stats{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+.accs{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+.accs .btn{text-align:center}
+.lzl{display:flex;flex-direction:column;gap:6px}
+.lzc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-width:0}
+.lzc:hover{border-color:var(--mut)}
+.lzc.on{border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}
+.lzc b{font-size:13px}.lzc>span{font-size:12.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.lzc .chip{margin-top:3px}
+.vacio{display:grid;place-items:center;gap:6px;text-align:center;min-height:300px;border:1px dashed var(--line);border-radius:8px;padding:24px;align-content:center}
+.wbl .hojaw{border-radius:6px}
+.pasosg{display:flex;flex-direction:column;gap:8px}
+.pasoc{display:flex;align-items:flex-start;gap:12px;text-align:left;background:var(--bg);border:1px solid var(--line);padding:10px 12px;min-width:0}
 .pasoc:hover{border-color:var(--acc)}
 .pasoc .pt{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
-.pasoc .pt b{font-size:14px}
+.pasoc .pt b{font-size:13.5px}
 .pasoc .pt>span{font-size:12px;color:var(--mut)}
-.pasoc .barra{display:block;height:5px;border-radius:3px;background:var(--sunk);margin-top:4px;overflow:hidden}
-.pasoc .barra i{display:block;height:100%;background:var(--ok);border-radius:3px}
+.pasoc .barra{display:block;height:4px;border-radius:2px;background:var(--sunk);margin-top:4px;overflow:hidden}
+.pasoc .barra i{display:block;height:100%;background:var(--ok);border-radius:2px}
 .mxt td.mx,.mxt th:nth-child(n+3){text-align:center;white-space:nowrap}
-.mxt td.serv{min-width:200px}
-.mxb{display:inline-grid;place-items:center;min-width:34px;height:24px;padding:0 8px;border-radius:5px;border:1px solid transparent;font-size:11.5px;font-weight:600;background:transparent}
+.mxt td.serv{min-width:150px}
+.mxt th,.mxt td{padding:6px 7px}
+.tins td{white-space:nowrap}.tins td:nth-child(3){white-space:normal;min-width:170px}
+.fmtres{display:flex;gap:16px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}.fmtres .fmtfig{width:200px}.fmtres>div{display:flex;flex-direction:column;gap:4px;align-items:flex-start}.fmtres b{font-size:15px}
+.mxb{display:inline-grid;place-items:center;min-width:34px;height:24px;padding:0 8px;border-radius:4px;border:1px solid transparent;font-size:11.5px;font-weight:600;background:transparent}
 .mxb.ok{background:var(--okS);color:var(--ok)}
 .mxb.falta{background:var(--hotS);color:var(--hot);border-color:var(--hot)}
 .mxb.na{color:var(--no)}
 .mxb:disabled{cursor:default}
 .mxb:not(:disabled):hover{filter:brightness(1.08);border-color:currentColor}
 .ley{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
-.embv{gap:10px!important}
-.embcab{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 20px}
-.embcab h1{font-size:22px}
-.embcab .lead{font-size:13px;margin-top:4px;max-width:90ch}
-.pmini{display:inline-flex;gap:8px;flex-wrap:wrap}
-.embbar{gap:10px 14px}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
-.seg button{border:0;background:transparent;padding:7px 14px;font-size:13px;color:var(--mut)}
-.seg button+button{border-left:1px solid var(--line)}
-.seg button[aria-selected="true"]{background:var(--acc);color:var(--panel);font-weight:600}
-.embw{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel);height:70vh;min-height:420px}
-.embw iframe{width:100%;height:100%;border:0;display:block;opacity:0;transition:opacity .15s}
-.embw iframe.lista{opacity:1}
-.embcarga{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:13px;pointer-events:none}
-.fmtw{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
-.fmto{flex:1 1 200px}
-.fmtfig{flex:0 1 190px;min-width:150px}
+.fmtfig{max-width:230px}
 .fmtfig rect{fill:none;stroke:var(--line);stroke-width:1.2}
 .fmtfig rect.on{fill:var(--accS);stroke:var(--acc);stroke-width:1.8}
 .fmtfig text{font:600 9px var(--f-mono);fill:var(--mut)}
 .fmtfig text.on{fill:var(--acc)}
-.vprevw{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.vprevw{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--paper)}
 svg.hoja.vprev{display:block;width:100%;min-width:560px;height:auto}
-main:has(.embv){padding-bottom:14px}
-@media (max-width:880px){.embw{height:78vh}.pmini{width:100%}}
+tr.sel td{background:var(--accS)}
+@media (max-width:880px){.app{background:none}.tree{background:var(--panel)}.embw{height:78vh}.pmini{width:100%}.wbl{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}.wbl.cbody{padding:12px}}
 </style>
 <div class="app" id="app">
   <header class="top">
@@ -1046,15 +1126,14 @@ function dibujarOtro(p,M){const G={gen:p.key==='SIM'?genSim:genIdx,pid:genPid,bl
   const r=G(p,M);const d=docPlano(p,M);return hoja(p,M,r.s,{code:d&&d.code,t1:r.t1,t2:r.t2,refs:r.refs});}
 /* ================= Interfaz ================= */
 function arbol(M){
-  const f=fi(),cuenta=id=>M.docs.filter(d=>d.ent===id).length,st=id=>ENTI[id].f[f];
+  const f=fi(),st=id=>ENTI[id].f[f];
   const n=(v,nm,ct,k,extra)=>({v,nm,ct,k,...extra});
-  const lz=M.ins.filter(i=>i.kind),lzD=lz.filter(i=>S.planos.some(p=>(p.ent||'laz')==='laz'&&p.tag===i.tag)).length;
-  const pend=S.planos.reduce((a,p)=>a+pendientes(p,M).length,0),fams=[...new Set(M.ins.map(i=>i.t.det))];
+  const fams=[...new Set(M.ins.map(i=>i.t.det))],detD=fams.filter(x=>S.planos.some(p=>p.ent==='det'&&p.key===x)).length;
   return [
-   {c:'00',h:'Proyecto',items:[n('inicio','Resumen y cruces'),n('ficha','Ficha del proyecto'),n('emb:proy','Proyectos y respaldo')]},
+   {c:'00',h:'Proyecto',items:[n('inicio','Resumen y cruces'),n('emb:proy','Proyectos y respaldo')]},
    {c:'01',h:'Base de datos',items:[n('ins','Instrumentos del proyecto',M.ins.length,'1')]},
    {c:'02',h:'Listados',items:[n('emb:lin','Listado de instrumentos',null,'2',{st:st('lin')}),n('emb:lci','Listado de circuitos',null,'3',{st:st('lci')}),n('emb:lio','Listado de entradas y salidas',null,'4',{st:st('lio')})]},
-   {c:'03',h:'Planos',items:[n('vin','Viñeta y formato de planos',fmtDe()[0],'5'),n('ent:laz','Diagramas de lazo',lzD+'/'+lz.length,'6',{st:st('laz'),pend}),n('ent:det','Detalles de montaje',fams.length,'7',{st:st('det')})]},
+   {c:'03',h:'Planos',items:[n('vin','Viñeta y formato de planos',fmtDe()[0],'5'),n('emb:laz','Diagramas de lazo',null,'6',{st:st('laz')}),n('ent:det','Detalles de montaje',detD+'/'+fams.length,'7',{st:st('det')})]},
    {c:'04',h:'Documentos',items:[n('emb:hd','Hojas de datos',null,'8',{st:st('hd')}),n('emb:et','Especificaciones técnicas',null,'9',{st:st('et')})]}
   ];
 }
@@ -1227,7 +1306,7 @@ function contenido(id,M){switch(id){
   case 'crt':return `<p>El contenido sale de <button class="cd" data-v="crit">Bases típicas › Criterio de diseño I&C</button> (${CRIT.length} requisitos consolidados).</p>`;
   case 'laz':return tabla([{h:'Tag',f:r=>tagChip(r.tag)},{h:'Típico',f:r=>`<span class="mono">${esc(r.tip.c)}</span> ${esc(r.tip.n)}`},{h:'Plano',f:r=>{const p=S.planos.find(q=>q.tag===r.tag);return p?`<button class="btn mini" data-v="plano:${p.id}">Abrir</button>`:`<button class="btn mini" data-crear="${esc(r.tag)}">Dibujar</button>`}}],M.ins.filter(i=>i.kind));
   case 'cap':return `<p>Clase de estimación en esta fase: <b>${CLASE[fi()]}</b>.</p>`;
-  case 'det':return contDet(M);
+  case 'det':return tabla([{h:'Carpeta de biblioteca',f:r=>`<span class="mono">02 ESTANDARES\\06 DETALLES MONTAJE\\${esc(r[0])}</span>`},{h:'Tags que lo usan',f:r=>r[1].map(tagChip).join(' ')}],[...new Set(M.ins.map(i=>i.t.det))].map(d=>[d,M.ins.filter(i=>i.t.det===d).map(i=>i.tag)]));
   default:return '';}}
 function vistaEnt(id,M){const e=ENTI[id],f=fi(),ds=M.docs.filter(d=>d.ent===id);
   const ruta=e.g==='PLA'?'10 En Trabajo\\12 PLA IN\\'+e.car:e.g==='DOC'?'10 En Trabajo\\14 DOC IN\\'+e.car:'10 En Trabajo\\'+e.car;
@@ -1288,29 +1367,36 @@ V['fo-v']=M=>{const F=[['id','Enlace',70],['de','Desde',110],['a','Hasta',130],[
    Nueve pasos sobre una sola base de instrumentos:
      1 base de instrumentos · 2 listado de instrumentos · 3 listado de circuitos · 4 listado de E/S
      5 viñeta y formato de planos · 6 diagramas de lazo · 7 detalles de montaje · 8 hojas de datos · 9 especificaciones técnicas
-   La base, la viñeta y los planos se trabajan aquí mismo. Los listados con su documento, las hojas de datos y las
-   especificaciones son los módulos de la suite, abiertos dentro de esta ventana y cruzados por tag con la base. */
+   Todas las pantallas usan las ventanas acoplables de la suite (mesa/dock.js): el plano, documento o tabla a la izquierda
+   y la edición en pestañas a la derecha. La base, la viñeta y los detalles de montaje se trabajan aquí mismo; los listados,
+   los diagramas de lazo, las hojas de datos y las especificaciones son los módulos de la suite, abiertos dentro de esta
+   ventana con sus propios paneles y cruzados por tag con la base. */
 const IC_ENT=['lin','lio','lci','laz','det','hd','et'],ICP=e=>e==='laz'||e==='det';
-const VISTAS_IC=['inicio','ficha','ins','vin','ent:laz','ent:det','nuevo','planos','traza'];
-const MAPV={'ent:lin':'emb:lin','ent:lio':'emb:lio','ent:lci':'emb:lci','ent:hd':'emb:hd','ent:et':'emb:et','cab':'emb:lci','con':'emb:lci'};
-const vistaOk=v=>v.startsWith('plano:')||(v.startsWith('emb:')&&(v==='emb:url'?!!EMBURL:!!EMB[v.slice(4)]))||VISTAS_IC.includes(v);
+const VISTAS_IC=['inicio','ins','vin','ent:laz','ent:det'];
+const MAPV={'ent:lin':'emb:lin','ent:lio':'emb:lio','ent:lci':'emb:lci','ent:hd':'emb:hd','ent:et':'emb:et','cab':'emb:lci','con':'emb:lci','nuevo':'ent:laz','planos':'ent:laz'};
+const vistaOk=v=>(v.startsWith('plano:')&&S.planos.some(p=>p.id===v.slice(6)&&ICP(p.ent||'laz')))||(v.startsWith('emb:')&&(v==='emb:url'?!!EMBURL:!!EMB[v.slice(4)]))||VISTAS_IC.includes(v);
 const FMTS=[['A0',1189,841],['A1',841,594],['A2',594,420],['A3',420,297]];
 const fmtDe=()=>FMTS.find(f=>f[0]===(S.vin&&S.vin.fmt))||FMTS[0];
 const EMB={
  proy:{t:'Proyectos y respaldo',u:'../proyectos/',lead:'Crea, abre, exporta o importa proyectos. Cada proyecto guarda su propia base de instrumentos y todos sus documentos.'},
- lin:{t:'Listado de instrumentos',n:'2',ent:'lin',lead:'Sale de la base de instrumentos. Aquí se completa (línea, P&amp;ID, observaciones) y se arma su documento con portada, revisiones y anexo.',
-   sub:[['tabla','Armar el listado','../lazos/index.html#inst','tabla'],['doc','Documento','../lazos/index.html#inst','doc']]},
- lci:{t:'Listado de circuitos',n:'3',ent:'lci',lead:'Un circuito por cada señal cableada de la base: cable, origen, destino y largo. El documento se arma con los mismos datos.',
-   sub:[['tabla','Armar el listado','../lazos/index.html#circ','tabla'],['doc','Documento','../lazos/index.html#circ','doc']]},
+ lin:{t:'Listado de instrumentos',n:'2',ent:'lin',u:'../lazos/index.html#inst',lead:'Sale de la base de instrumentos. El documento queda a la izquierda; la tabla y la identificación, en las pestañas de la derecha.'},
+ lci:{t:'Listado de circuitos',n:'3',ent:'lci',u:'../lazos/index.html#circ',lead:'Un circuito por cada señal cableada de la base: cable, origen, destino y largo, con su documento.'},
  lio:{t:'Listado de entradas y salidas',n:'4',ent:'lio',lead:'Las señales de cada instrumento, su tarjeta y canal, y el documento del listado de E/S.',
-   sub:[['io','Señales','../lazos/index.html#io',''],['mod','Tarjetas y canales','../lazos/index.html#mod',''],['doc','Documento','../lazos/index.html#doc','']]},
+   sub:[['io','Señales','../lazos/index.html#io'],['mod','Tarjetas y canales','../lazos/index.html#mod'],['doc','Documento','../lazos/index.html#doc']]},
+ laz:{t:'Diagramas de lazo',n:'6',ent:'laz',u:'../lazos/index.html#lazos',lead:'Un diagrama ISA-5.4 por lazo, con las mismas señales, tarjetas y canales de los listados.'},
  hd:{t:'Hojas de datos',n:'8',ent:'hd',u:'../hojas-datos/',lead:'Una hoja por familia de instrumento; cada tag de la base entra en la tabla de aplicación de su hoja.'},
  et:{t:'Especificaciones técnicas',n:'9',ent:'et',u:'../especificaciones/',lead:'Especificación por familia de instrumentos de la base. Se emite en Word y PDF.'},
  mont:{t:'Detalles típicos de montaje en 3D',u:'../montajes.html#montajes',lead:'Visores 3D de los detalles típicos. El plano de cada detalle se dibuja desde el paso 7.'}
 };
 let EMBSUB={},EMBURL=null,EMBT='',EMBOVR={};
-function nodoDe(v){if(v.startsWith('plano:')){const p=S.planos.find(x=>x.id===v.slice(6));return p&&p.ent==='det'?'ent:det':'ent:laz';}
-  if(v==='nuevo'||v==='planos')return 'ent:laz';if(v==='traza')return 'inicio';if(v==='emb:mont')return 'ent:det';return v;}
+function nodoDe(v){if(v.startsWith('plano:')){const p=S.planos.find(x=>x.id===v.slice(6));return p&&p.ent==='det'?'ent:det':'emb:laz';}
+  if(v==='ent:laz')return 'emb:laz';if(v==='emb:mont')return 'ent:det';return v;}
+/* Una vista pedida puede llevar a otra: la traza de un tag es una pestaña de la base, y los planos se abren en el que ya está dibujado */
+let DKABRIR=null;
+function resuelve(v){if(v==='traza'){DKABRIR='traza';return 'ins';}if(v==='ficha'){DKABRIR='ficha';return 'inicio';}
+  v=MAPV[v]||v;
+  if(v==='ent:laz'||v==='ent:det'){const e=v.slice(4),c=S.planos.filter(p=>(p.ent||'laz')===e),pl=(e==='laz'&&c.find(p=>p.tag===S.sel))||c[0];if(pl)return 'plano:'+pl.id;}
+  return vistaOk(v)?v:'inicio';}
 
 /* ---------- Tema: el mismo para esta ventana y para los módulos que se abren dentro ---------- */
 function temaIC(){let t='';try{t=localStorage.getItem('reyengi-tema')||''}catch(e){}return t==='claro'?'claro':'oscuro';}
@@ -1330,7 +1416,6 @@ function cruzar(silencio,forzar){const X=XC();if(!X||!PR)return Promise.resolve(
     if(hubo&&!silencio)toast(`Cruzado: ${inf.senales} señal(es) y ${inf.instLazos} instrumento(s) al listado · ${inf.suite4} tag(s) traídos a la base · ${inf.hojas} fila(s) en hojas de datos.`);
     return inf;}).catch(()=>{CRUZANDO=null;return null;});
   return CRUZANDO;}
-
 /* Al quitar o renombrar un tag en la base, el cambio baja también a los listados y a las hojas de datos
    (el cruce solo agrega; sin esto, el tag quitado volvería a aparecer en el cruce siguiente). */
 function quitarDeModulos(tag){const X=XC();if(!X||!PR)return 0;let n=0;try{const x=X.instrumentos().find(k=>k.key===X.clave(tag));if(!x)return 0;
@@ -1345,130 +1430,186 @@ let FIRMA_CRUZ='';
 function autoCruz(){const e=estadoCruz();if(!e||!(e.aLazos+e.aSuite4)||CRUZANDO)return;const f=e.aLazos+'|'+e.aSuite4+'|'+e.total+'|'+S.ins.length;if(f===FIRMA_CRUZ)return;FIRMA_CRUZ=f;
   cruzar(true).then(inf=>{if(inf&&!S.vista.startsWith('emb:'))render();});}
 
-/* ---------- Módulos abiertos dentro de la ventana ---------- */
+/* ---------- Ventanas acoplables en las pantallas propias ----------
+   Cada pantalla entrega bloques marcados con data-w (id), data-wt (título) y data-wl (l = lista a la izquierda, i = principal, b = bajo la principal, d = derecha).
+   Se reparten como en la mesa de trabajo de Lazos: lista | principal sobre datos | acciones. La disposición que deje el usuario se guarda por pantalla. */
+const win=(id,t,lado,html,cls,wr)=>`<section class="wbl${cls?' '+cls:''}" data-w="${id}" data-wt="${esc(t)}" data-wl="${lado}"${wr?` data-wr="${wr}"`:''}><h2 class="wtit">${esc(t)}</h2>${html}</section>`;
+let DK=null;
+function capturaVent(){const o={sc:{},foco:null};document.querySelectorAll('#main .dk-cont[data-panel]').forEach(n=>{const c=n.closest('.dk-cuerpo');if(c)o.sc[n.dataset.panel]=[c.scrollTop,c.scrollLeft];});
+  const a=document.activeElement;if(a&&a.id&&document.getElementById('main').contains(a))o.foco=a.id;o.v=nodoDe(S.vista);return o;}
+function ajustaVent(){const h=document.querySelector('#main .ichost');if(!h)return;const r=h.getBoundingClientRect();h.style.height=Math.max(430,innerHeight-(r.top+scrollY)-14)+'px';}
+function ventanas(antes){DK=null;const main=document.getElementById('main'),bl=[...main.querySelectorAll('[data-w]')];if(!bl.length||!window.REDock||matchMedia('(max-width:880px)').matches)return;
+  const host=document.createElement('div');host.className='ichost';bl[0].parentNode.insertBefore(host,bl[0]);
+  const P={},L={l:[],i:[],b:[],d:[]};bl.forEach(b=>{const id=b.dataset.w;P[id]={titulo:b.dataset.wt,montar:n=>{n.classList.add('icp');n.dataset.lado=b.dataset.wl;n.appendChild(b);}};(L[b.dataset.wl]||L.d).push(id);});
+  const tb=p=>({t:'tabs',p:p,a:p[0]}),ancho=innerWidth>=1180;
+  if(!ancho){L.d=L.l.concat(L.d,L.b);L.l=[];L.b=[];}          // con poco ancho: lo principal a la izquierda y todo lo demás en pestañas a la derecha
+  const centro=L.b.length?{t:'col',c:[tb(L.i),tb(L.b)],s:[0.6,0.4]}:tb(L.i),g=[],s=[];
+  if(L.l.length){g.push(tb(L.l));s.push(0.19);}g.push(centro);s.push(0);if(L.d.length){g.push(tb(L.d));s.push(L.l.length?0.21:ancho?0.27:0.36);}
+  s[s.indexOf(0)]=1-s.reduce((a,x)=>a+x,0);
+  try{DK=window.REDock(host,{fijo:true,clave:'reyengi-ic-vent4-'+(ancho?'a-':'m-')+L.l.length+L.b.length+'-'+nodoDe(S.vista).replace(/\W/g,'_'),paneles:P,inicial:g.length>1?{t:'row',c:g,s:s}:g[0]});}catch(e){console.warn('Ventanas',e);return;}
+  ajustaVent();
+  if(DKABRIR&&P[DKABRIR]){DK.abrir(DKABRIR);}DKABRIR=null;
+  if(antes&&antes.v===nodoDe(S.vista)){Object.keys(antes.sc).forEach(id=>{const n=main.querySelector('.dk-cont[data-panel="'+id+'"]'),c=n&&n.closest('.dk-cuerpo');if(c){c.scrollTop=antes.sc[id][0];c.scrollLeft=antes.sc[id][1];}});
+    if(antes.foco){const f=document.getElementById(antes.foco);if(f&&f.offsetParent){try{f.focus({preventScroll:true});}catch(e){}}}}}
+function abrirVent(id,foco){if(DK){try{DK.abrir(id);}catch(e){}}if(foco){const f=document.getElementById(foco);if(f){f.focus();f.scrollIntoView({block:'center'});}}}
+function pasoMini(M){const P=PASOS(M),v=nodoDe(S.vista),ix=P.findIndex(x=>x.v===v);if(ix<0)return '';const pa=P[ix-1],ps=P[ix+1];
+  return `<span class="pmini">${pa?`<button class="btn mini" data-v="${esc(pa.v)}" title="${esc(pa.nm)}">‹ Anterior</button>`:''}${ps?`<button class="btn mini pri" data-v="${esc(ps.v)}" title="${esc(ps.nm)}">Siguiente: ${esc(ps.nm)} ›</button>`:''}</span>`;}
+const cabW=(M,num,tit,lead,extra)=>`<div class="embcab"><div><h1>${num?`<span class="paso">${num}</span>`:''}${esc(tit)}</h1>${lead?`<p class="lead">${lead}</p>`:''}</div>${pasoMini(M)}</div>${extra?`<div class="row embbar">${extra}</div>`:''}`;
+const sinCab=h=>String(h).replace(/^<div><div class="crumb">[\s\S]*?<\/div><h1>[\s\S]*?<\/h1>(?:<p class="lead">[\s\S]*?<\/p>)?<\/div>/,'');
+
+/* ---------- Módulos de la suite abiertos dentro de la ventana (traen sus propios paneles) ---------- */
 const CSS_EMB=`
-html:root.ic-emb{--f-body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;--f-tit:"Archivo","Segoe UI",system-ui,sans-serif;
-  --bg:#0E1615;--panel:#152120;--panel2:#1B2928;--fg:#E2ECEA;--muted:#96A9A6;--line:#2A3B39;--brand:#152120;--brand-fg:#E2ECEA;--brand-muted:#96A9A6;--rs-barra:#152120;--chip:#1B2928;
-  --accent:#5DBACB;--accent-ink:#8FD3E0;--sobre-acento:#06201F;--sel:#5DBACB;--sel-bg:rgba(93,186,203,.16);--tec:#5DBACB;--acento-txt:#5DBACB;--ctl:#1B2928;--ctl-b:#62716F}
-html:root.ic-emb[data-tema="claro"]{--bg:#EEF2F1;--panel:#FFFFFF;--panel2:#E3EAE8;--fg:#13201F;--muted:#566866;--line:#CFDAD7;--brand:#FFFFFF;--brand-fg:#13201F;--brand-muted:#566866;--rs-barra:#FFFFFF;--chip:#E3EAE8;
-  --accent:#0E5C6B;--accent-ink:#0A4651;--sobre-acento:#FFFFFF;--sel:#0E5C6B;--sel-bg:rgba(14,92,107,.10);--tec:#0E5C6B;--acento-txt:#0E5C6B;--ctl:#FFFFFF;--ctl-b:#8B9896}
-html.ic-emb .barra .volver,html.ic-emb .barra .selp,html.ic-emb .barra a.btn[href*="proyectos"],html.ic-emb .barra a.btn[href*="hojas-datos"],html.ic-emb .barra nav.tabs,html.ic-emb #btnProyecto,html.ic-emb .rs-ruta,html.ic-emb .rs-tabsw{display:none!important}
+html.ic-emb .barra .volver,html.ic-emb .barra .selp,html.ic-emb .barra a.btn[href*="proyectos"],html.ic-emb .barra a.btn[href*="hojas-datos"],html.ic-emb .barra nav.tabs,html.ic-emb #btnProyecto,html.ic-emb .rs-ruta,html.ic-emb .rs-tabsw,html.ic-emb .dkm-ir,html.ic-emb .dkm-aviso{display:none!important}
 html.ic-emb.ic-sinbarra .barra{display:none!important}
-html.ic-emb .barra{position:static!important;border-bottom:1px solid var(--line)!important}
+html.ic-emb .barra{position:static!important}
 html.ic-emb .barra h1{font-size:15px!important}
 html.ic-emb body{padding-bottom:0!important}
-html.ic-emb body.ic-tabla main section>h2.grupo,html.ic-emb body.ic-tabla main section>h2.grupo~*{display:none!important}
-html.ic-emb body.ic-doc main section>h2.grupo,html.ic-emb body.ic-doc main section>:not(h2.grupo~*){display:none!important}
-html.ic-emb main{padding-top:12px!important}
+html.ic-emb.ic-sinbarra main{padding:0!important}
+html.ic-emb.ic-sinbarra body{background:transparent!important}
+html.ic-emb .dkm-host{margin-top:0!important}
 `;
 function urlEmb(id){if(id==='url')return EMBURL;if(EMBOVR[id]){const u=EMBOVR[id];delete EMBOVR[id];return u;}const e=EMB[id];if(e.sub){const k=EMBSUB[id]||e.sub[0][0];return e.sub.find(s=>s[0]===k)[2];}return e.u;}
-function modoEmb(id){const e=EMB[id];if(!e||!e.sub)return '';const k=EMBSUB[id]||e.sub[0][0];return e.sub.find(s=>s[0]===k)[3]||'';}
 function vistaDeUrl(u){const p=u.pathname,h=u.hash;
-  if(/\/lazos\//.test(p)){if(/^#inst/.test(h))return ['lin','tabla'];if(/^#circ/.test(h))return ['lci','tabla'];if(/^#io/.test(h))return ['lio','io'];if(/^#mod/.test(h))return ['lio','mod'];if(/^#doc/.test(h))return ['lio','doc'];return null;}
+  if(/\/lazos\//.test(p)){if(/^#inst/.test(h))return ['lin'];if(/^#circ/.test(h))return ['lci'];if(/^#io/.test(h))return ['lio','io'];if(/^#mod/.test(h))return ['lio','mod'];if(/^#doc/.test(h))return ['lio','doc'];if(/^#lazo/.test(h))return ['laz'];return null;}
   if(/\/hojas-datos\//.test(p))return ['hd'];if(/\/especificaciones\//.test(p))return ['et'];if(/\/proyectos\//.test(p))return ['proy'];if(/montajes\.html/.test(p))return ['mont'];return null;}
 /* Un enlace a otro módulo no saca de la aplicación: se abre aquí dentro, en el paso que le corresponde */
 function abrirUrl(href,titulo){let u;try{u=new URL(href,location.href);}catch(e){return false;}if(u.origin!==location.origin)return false;
   const m=/#ins=(.+)$/.exec(u.hash);if(m&&/\/visores\/(index\.html)?$/.test(u.pathname)){const t=decodeURIComponent(m[1]),k=XC()?XC().clave(t):t,i=S.ins.find(x=>(XC()?XC().clave(x.tag):x.tag)===k);if(i){S.sel=i.tag;ir('traza');}else ir('ins');return true;}
+  if(/\/trazabilidad\//.test(u.pathname)){const t=u.searchParams.get('tag')||'',k=XC()?XC().clave(t):t,i=S.ins.find(x=>(XC()?XC().clave(x.tag):x.tag)===k);if(i)S.sel=i.tag;ir('traza');return true;}
   const v=vistaDeUrl(u);if(v){if(v[1])EMBSUB[v[0]]=v[1];EMBOVR[v[0]]=u.href;ir('emb:'+v[0]);return true;}
   if(/\/visores\/ic\//.test(u.pathname))return false;
   EMBURL=u.href;EMBT=(titulo||'').trim().slice(0,60)||'Módulo de la suite';ir('emb:url');return true;}
-function pasoMini(M){const P=PASOS(M),v=nodoDe(S.vista),ix=P.findIndex(x=>x.v===v);if(ix<0)return '';const pa=P[ix-1],ps=P[ix+1];
-  return `<span class="pmini">${pa?`<button class="btn mini" data-v="${esc(pa.v)}" title="${esc(pa.nm)}">‹ Anterior</button>`:''}${ps?`<button class="btn mini pri" data-v="${esc(ps.v)}" title="${esc(ps.nm)}">Siguiente: ${esc(ps.nm)} ›</button>`:''}</span>`;}
 V.emb=(M,id)=>{const e=id==='url'?{t:EMBT,lead:'Módulo de la suite completa, abierto aquí para no perder el hilo.'}:EMB[id];if(!e)return V.inicio(M);
   const ent=e.ent&&ENTI[e.ent],ds=ent?M.docs.filter(d=>d.ent===e.ent):[];
   const sub=e.sub?`<div class="seg" role="tablist" aria-label="Partes de ${esc(e.t)}">${e.sub.map(s=>`<button role="tab" data-ic="sub:${id}:${s[0]}" aria-selected="${(EMBSUB[id]||e.sub[0][0])===s[0]}">${esc(s[1])}</button>`).join('')}</div>`:'';
-  const cod=ds.length?`<span class="note">N° de documento</span><span class="mono">${esc(ds[0].code)}</span>${ds.length>1?`<span class="note">y ${ds.length-1} más</span>`:''}<span class="chip${ent.f[fi()]?'':' n'}">${ent.f[fi()]?'Rev. '+REV[S.fase]:'No se emite en esta fase'}</span>`:'';
-  return `<div class="embcab"><div><h1>${e.n?`<span class="paso">${e.n}</span>`:''}${esc(e.t)}</h1>${e.lead?`<p class="lead">${e.lead}</p>`:''}</div>${pasoMini(M)}</div>
-  <div class="row embbar">${sub}${cod}<span class="note" id="embcruz"></span></div>
-  <div class="embw" id="embw"><iframe id="emb" title="${esc(e.t)}" data-id="${esc(id)}"></iframe><div class="embcarga" id="embcarga">Cargando…</div></div>`;};
+  const alt=id==='laz'?`<div class="seg" role="tablist" aria-label="Tipo de diagrama"><button role="tab" aria-selected="true" data-v="emb:laz">Diagramas ISA-5.4 (A3)</button><button role="tab" aria-selected="false" data-v="ent:laz" title="Plano de lazo con la viñeta tipo y el formato de lámina elegidos en el paso 5">Planos con viñeta del proyecto</button></div>`:'';
+  const cod=ds.length&&id!=='laz'?`<span class="note">N° de documento</span><span class="mono">${esc(ds[0].code)}</span>${ds.length>1?`<span class="note">y ${ds.length-1} más</span>`:''}<span class="chip${ent.f[fi()]?'':' n'}">${ent.f[fi()]?'Rev. '+REV[S.fase]:'No se emite en esta fase'}</span>`:'';
+  return `${cabW(M,e.n,e.t,e.lead,sub+alt+cod)}
+  <div class="embw" id="embw"><iframe id="emb" name="reyengi-ic" title="${esc(e.t)}" data-id="${esc(id)}"></iframe><div class="embcarga" id="embcarga">Cargando…</div></div>`;};
 function ajustaEmb(){const w=document.getElementById('embw');if(!w)return;if(matchMedia('(max-width:880px)').matches){w.style.height=Math.round(innerHeight*0.84)+'px';return;}const r=w.getBoundingClientRect();w.style.height=Math.max(420,innerHeight-(r.top+scrollY)-14)+'px';}
 function vestirEmb(fr,id){let d=null;try{d=fr.contentDocument;}catch(e){}const fin=()=>{fr.classList.add('lista');const c=document.getElementById('embcarga');if(c)c.hidden=true;};
   if(!d||!d.documentElement||!d.head){fin();return;}
   if(!d.getElementById('ic-estilo')){const st=d.createElement('style');st.id='ic-estilo';st.textContent=CSS_EMB;d.head.appendChild(st);
-    const lk=d.createElement('link');lk.rel='stylesheet';lk.href='https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap';d.head.appendChild(lk);
     d.addEventListener('click',ev=>{const a=ev.target&&ev.target.closest&&ev.target.closest('a[href]');if(!a||a.hasAttribute('download')||a.target==='_blank')return;const h=a.getAttribute('href')||'';if(!h||h[0]==='#'||/^(blob|data|javascript|mailto):/.test(h))return;
       let u;try{u=new URL(a.href,d.baseURI);}catch(e){return;}if(u.origin!==location.origin||u.pathname===d.location.pathname)return;ev.preventDefault();ev.stopPropagation();abrirUrl(u.href,a.textContent);},true);}
   d.documentElement.classList.add('ic-emb');d.documentElement.classList.toggle('ic-sinbarra',/\/lazos\//.test(d.location.pathname));
-  if(d.body){d.body.classList.remove('ic-tabla','ic-doc');const m=modoEmb(id);if(m)d.body.classList.add('ic-'+m);}
-  fin();}
+  try{fr.contentWindow.dispatchEvent(new Event('resize'));}catch(e){}
+  setTimeout(fin,/\/lazos\//.test(d.location.pathname)?380:0);}   // los paneles del módulo se arman un instante después de cargar
 function montarEmb(id){const fr=document.getElementById('emb');if(!fr)return;ajustaEmb();
   fr.addEventListener('load',()=>{if(fr.getAttribute('src'))vestirEmb(fr,id);});
-  const cargar=()=>{if(!document.body.contains(fr))return;fr.src=urlEmb(id);const e=estadoCruz(),el=document.getElementById('embcruz');if(el&&e&&EMB[id]&&EMB[id].ent)el.textContent=e.total+' tags en el proyecto';pintaArbol(modelo());};
+  const cargar=()=>{if(!document.body.contains(fr))return;fr.src=urlEmb(id);pintaArbol(modelo());};
   cruzar(true,true).then(cargar,cargar);}
 function subEmb(id,k){const e=EMB[id];if(!e||!e.sub)return;const antes=(urlEmb(id)||'').split('#')[0];EMBSUB[id]=k;const s=e.sub.find(x=>x[0]===k),fr=document.getElementById('emb');
   document.querySelectorAll('.seg [data-ic^="sub:'+id+':"]').forEach(b=>b.setAttribute('aria-selected',b.dataset.ic==='sub:'+id+':'+k));
   if(!fr||!fr.contentWindow||s[2].split('#')[0]!==antes){render();return;}
-  try{const w=fr.contentWindow,h='#'+(s[2].split('#')[1]||'');if(w.location.hash!==h)w.location.hash=h;const b=fr.contentDocument.body;b.classList.remove('ic-tabla','ic-doc');if(s[3])b.classList.add('ic-'+s[3]);w.scrollTo(0,0);}catch(err){render();}}
+  try{const w=fr.contentWindow,h='#'+(s[2].split('#')[1]||'');if(w.location.hash!==h)w.location.hash=h;w.scrollTo(0,0);setTimeout(()=>{try{w.dispatchEvent(new Event('resize'));}catch(e){}},420);}catch(err){render();}}
 
 /* ---------- 0 · Resumen y cruces ---------- */
 function crucesDe(M){const X=XC();let L=null;try{L=X&&PR?X.instrumentos():null;}catch(e){}
   return M.ins.map(i=>{let D=[];try{if(L){const r=X.porTag(i.tag,L);D=r?r.docs:[];}}catch(e){}
-    const b=(g,re)=>D.find(x=>x.g===g&&re.test(x.n));const pl=S.planos.find(p=>(p.ent||'laz')==='laz'&&p.tag===i.tag),pd=S.planos.find(p=>p.ent==='det'&&p.key===i.t.det);
-    return {i,lin:b('Listados',/^Listado de instrumentos/),io:b('Base',/^Señales/),ci:b('Listados',/^Listado de circuitos/),hd:b('Documentos',/^Hoja de datos/),et:b('Documentos',/^Especificación técnica/),mo:b('Montaje',/./),pl,pd};});}
-V.inicio=M=>{const C=crucesDe(M),n=M.ins.length,lz=M.ins.filter(i=>i.kind),fams=[...new Set(M.ins.map(i=>i.t.det))];
+    const b=(g,re)=>D.find(x=>x.g===g&&re.test(x.n));const pd=S.planos.find(p=>p.ent==='det'&&p.key===i.t.det);
+    return {i,lin:b('Listados',/^Listado de instrumentos/),io:b('Base',/^Señales/),ci:b('Listados',/^Listado de circuitos/),lz:b('Diagramas',/^Diagrama de lazo/),hd:b('Documentos',/^Hoja de datos/),et:b('Documentos',/^Especificación técnica/),pd};});}
+V.inicio=M=>{const C=crucesDe(M),n=M.ins.length,fams=[...new Set(M.ins.map(i=>i.t.det))],P=S.proy;
   const ok=d=>d&&d.est==='ok',cu=f=>C.filter(f).length;
-  const nLin=cu(c=>ok(c.lin)),conIO=C.filter(c=>c.io),nIO=conIO.filter(c=>ok(c.io)).length,nCi=cu(c=>ok(c.ci)),nPl=cu(c=>c.pl),nDet=fams.filter(f=>S.planos.some(p=>p.ent==='det'&&p.key===f)).length,nHd=cu(c=>ok(c.hd));
+  const nLin=cu(c=>ok(c.lin)),conIO=C.filter(c=>c.io),nIO=conIO.filter(c=>ok(c.io)).length,nCi=cu(c=>ok(c.ci)),conLz=C.filter(c=>c.i.kind&&c.i.cx.cls==='hw'),nLz=conLz.filter(c=>ok(c.lz)).length,nDet=fams.filter(f=>S.planos.some(p=>p.ent==='det'&&p.key===f)).length,nHd=cu(c=>ok(c.hd));
   const vp=VF.filter(([k])=>k!=='proyecto2'&&!vv(S.vinG[k])).length,vn=(VIN.plano.find(o=>o.id===S.vin.plano)||VIN.plano[0]).n;
   const paso=(num,v,t,linea,a,b)=>{const pc=b?Math.round(100*a/b):null;return `<button class="pasoc" data-v="${v}"><span class="paso">${num}</span><span class="pt"><b>${esc(t)}</b><span>${linea}</span>${pc==null?'':`<span class="barra" role="img" aria-label="${pc} %"><i style="width:${pc}%"></i></span>`}</span></button>`;};
   const celda=(est,tit,attr,txt)=>`<td class="mx"><button class="mxb ${est}" title="${esc(tit)}" ${attr||'disabled'}>${txt||(est==='ok'?'✓':est==='falta'?'Falta':'—')}</button></td>`;
   const dd=(d,nom)=>d?celda(d.est==='ok'?'ok':d.est==='falta'?'falta':'na',nom+': '+(d.det||(d.est==='ok'?'listo':d.est==='falta'?'falta':'no aplica')),d.href?`data-ic="url:${esc(d.href)}"`:''):celda('na',nom+': no aplica a este instrumento');
-  const filas=C.map(c=>{const i=c.i;return `<tr><td>${tagChip(i.tag)}</td><td class="serv">${esc(i.desc)}<span class="note"> · ${esc(i.t.n)}</span></td>
-    ${dd(c.lin,'Listado de instrumentos')}${dd(c.ci,'Listado de circuitos')}${dd(c.io,'Entradas y salidas')}
-    ${i.kind?(c.pl?celda('ok','Diagrama de lazo dibujado: abrir',`data-v="plano:${c.pl.id}"`):celda('falta','Diagrama de lazo sin dibujar: dibujarlo ahora',`data-crear="${esc(i.tag)}"`,'Dibujar')):celda('na','Sin diagrama de lazo: instrumento local o en red')}
-    ${c.pd?celda('ok','Detalle de montaje «'+i.t.det+'» dibujado: abrir',`data-v="plano:${c.pd.id}"`):celda('falta','Detalle de montaje «'+i.t.det+'» sin dibujar','data-v="ent:det"','Dibujar')}
+  const filas=C.map(c=>{const i=c.i;return `<tr><td>${tagChip(i.tag)}</td><td class="serv" title="${esc(i.t.n)}">${esc(i.desc)}</td>
+    ${dd(c.lin,'Listado de instrumentos')}${dd(c.ci,'Listado de circuitos')}${dd(c.io,'Entradas y salidas')}${dd(c.lz,'Diagrama de lazo')}
+    ${c.pd?celda('ok','Detalle de montaje «'+i.t.det+'» dibujado: abrir',`data-v="plano:${c.pd.id}"`):celda('falta','Detalle de montaje «'+i.t.det+'» sin dibujar: dibujarlo ahora',`data-creardoc="det|${esc(i.t.det)}"`,'Dibujar')}
     ${dd(c.hd,'Hoja de datos')}${c.et?celda('ok',c.et.n+' (por familia)',c.et.href?`data-ic="url:${esc(c.et.href)}"`:'','Familia'):celda('na','Sin especificación para este tipo')}</tr>`;}).join('');
-  return `${cab('','Resumen y cruces','Todo sale de la <b>base de instrumentos</b>: al agregar, cambiar o quitar un tag se actualizan los listados, los planos, las hojas de datos y las especificaciones. Esta tabla muestra, tag por tag, qué está listo y qué falta.')}
-  <div class="pasosg">
+  const cruce=`<div class="row" style="justify-content:space-between"><span class="ley"><span class="mxb ok">✓</span> listo <span class="mxb falta">Falta</span> pendiente: clic para ir a completarlo <span class="mxb na">—</span> no aplica</span></div>
+   ${n?`<div class="tw"><table class="mxt"><thead><tr><th>Tag</th><th>Servicio</th><th title="Paso 2: listado de instrumentos">Listado</th><th title="Paso 3: listado de circuitos">Circuito</th><th title="Paso 4: entradas y salidas, con tarjeta y canal">E/S</th><th title="Paso 6: diagrama de lazo">Lazo</th><th title="Paso 7: detalle de montaje">Montaje</th><th title="Paso 8: hoja de datos">HD</th><th title="Paso 9: especificación técnica">ET</th></tr></thead><tbody>${filas}</tbody></table></div>`:'<p class="note">La base está vacía. Parte por el paso 1.</p>'}
+   <p class="note">El nombre de un tag abre todo lo que depende de él.${XC()&&PR?'':' Abre esta página desde la suite para ver el cruce con los listados.'}</p>`;
+  const pasos=`<div class="pasosg">
    ${paso(1,'ins','Base de instrumentos',n+' instrumento(s) · '+M.io.filter(s=>s.ty!=='RED').length+' señales cableadas')}
    ${paso(2,'emb:lin','Listado de instrumentos',nLin+' de '+n+' en el listado',nLin,n)}
    ${paso(3,'emb:lci','Listado de circuitos',nCi+' de '+conIO.length+' con cable y circuito',nCi,conIO.length)}
    ${paso(4,'emb:lio','Entradas y salidas',nIO+' de '+conIO.length+' con tarjeta y canal',nIO,conIO.length)}
    ${paso(5,'vin','Viñeta y formato','Lámina '+fmtDe()[0]+' · '+esc(vn)+(vp?' · '+vp+' campo(s) pendiente(s)':''),VF.length-1-vp,VF.length-1)}
-   ${paso(6,'ent:laz','Diagramas de lazo',nPl+' de '+lz.length+' dibujados',nPl,lz.length)}
+   ${paso(6,'emb:laz','Diagramas de lazo',nLz+' de '+conLz.length+' con diagrama',nLz,conLz.length)}
    ${paso(7,'ent:det','Detalles de montaje',nDet+' de '+fams.length+' familia(s) con detalle',nDet,fams.length)}
    ${paso(8,'emb:hd','Hojas de datos',nHd+' de '+n+' en su hoja',nHd,n)}
    ${paso(9,'emb:et','Especificaciones técnicas',M.docs.filter(d=>d.ent==='et').length+' especificación(es), una por familia')}
-  </div>
-  <div class="card"><div class="row" style="justify-content:space-between"><h2>Cruce por tag</h2><span class="ley"><span class="mxb ok">✓</span> listo <span class="mxb falta">Falta</span> pendiente: clic para ir a completarlo <span class="mxb na">—</span> no aplica</span></div>
-   ${n?`<div class="tw"><table class="mxt"><thead><tr><th>Tag</th><th>Servicio</th><th title="Listado de instrumentos">2 · Listado</th><th title="Listado de circuitos">3 · Circuito</th><th title="Entradas y salidas: tarjeta y canal">4 · E/S</th><th title="Diagrama de lazo">6 · Lazo</th><th title="Detalle de montaje">7 · Montaje</th><th title="Hoja de datos">8 · HD</th><th title="Especificación técnica">9 · ET</th></tr></thead><tbody>${filas}</tbody></table></div>`:'<p class="note">La base está vacía. Parte por el paso 1.</p>'}
-   <p class="note">El nombre de un tag abre todo lo que depende de él. ${XC()&&PR?'':'Abre esta página desde la suite para ver el cruce con los listados.'}</p></div>`;};
+  </div>`;
+  const ficha=`<p class="note">El código y el área arman la numeración de todos los planos y documentos, por ejemplo <span class="mono">${esc(P.cod)}-${esc(P.area)}-IN-PL-022 R0</span>.</p>
+   <div class="form"><label for="f-cod">Código proyecto<input id="f-cod" data-p="cod" value="${esc(P.cod)}"></label><label for="f-area">Área<input id="f-area" data-p="area" value="${esc(P.area)}"></label><label for="f-cli">Cliente<input id="f-cli" data-p="cliente" value="${esc(P.cliente)}"></label><label for="f-nom">Nombre<input id="f-nom" data-p="nombre" value="${esc(P.nombre)}"></label></div>
+   <div class="stats"><div class="stat"><b>${n}</b><span>instrumentos</span></div><div class="stat"><b>${M.io.filter(s=>s.ty!=='RED').length}</b><span>señales cableadas</span></div><div class="stat"><b>${S.planos.length}</b><span>planos dibujados</span></div></div>
+   <div class="row"><button class="btn" data-v="emb:proy">Abrir otro proyecto o respaldar</button></div>`;
+  return `${cabW(M,'','Resumen y cruces','Todo sale de la <b>base de instrumentos</b>: al agregar, cambiar o quitar un tag se actualizan los listados, los diagramas, las hojas de datos y las especificaciones.')}
+  ${win('cruce','Cruce por tag','i',cruce)}${win('pasos','Pasos','d',pasos)}${win('ficha','Ficha del proyecto','d',ficha)}`;};
+
+/* ---------- 1 · Base de instrumentos ---------- */
+V.ins=M=>{const tipos=Object.entries(TIPOS).map(([k,t])=>`<option value="${k}">${esc(t.n)}</option>`).join('');
+  const t=tabla([{h:'#',k:'fila',num:1},{h:'Tag',f:r=>tagChip(r.tag)},{h:'Servicio',k:'desc'},{h:'Tipo',f:r=>esc(r.t.n)},{h:'Alimentación',f:r=>esc(ALIMN[insAlim(r)]||insAlim(r))},{h:'Conexión',f:r=>protoDot(r.cx.cls)+`<span class="mono">${esc(r.con)}</span>`},{h:'P&ID',k:'pid',mono:1},{h:'Señales',f:r=>r.sig.length?`<span title="${esc(r.sig.map(s=>s.tag+' '+(s.ty==='RED'?'red':s.ty)).join(' · '))}">${[...new Set(r.sig.map(s=>s.ty==='RED'?'red':s.ty))].map(ty=>r.sig.filter(s=>(s.ty==='RED'?'red':s.ty)===ty).length+' '+ty).join(' · ')}</span>`:'<span class="note">local</span>'},{h:'',f:r=>`<button class="btn mini" data-del="${esc(r.tag)}" aria-label="Quitar ${esc(r.tag)}">Quitar</button>`}],M.ins,{row:r=>` class="${r.tag===S.sel?'sel':''}"`});
+  const nuevo=`<form id="fins" class="form col1" novalidate>
+    <label for="i-tag">Tag<input id="i-tag" placeholder="FIT-1640" required></label><label for="i-desc">Servicio<input id="i-desc" placeholder="Flujo agua de proceso"></label>
+    <label for="i-tipo">Tipo<select id="i-tipo">${tipos}</select></label><label for="i-alim">Alimentación<select id="i-alim"></select></label><label for="i-con">Conexión<select id="i-con"></select></label>
+    <label for="i-pid">P&amp;ID<input id="i-pid" value="PID-01"></label><button class="btn pri" type="submit">Incorporar a la base</button></form><p class="err" id="ierr" hidden></p>
+    <p class="note">Al incorporarlo, el tag aparece solo en el listado de instrumentos, en las entradas y salidas, en los circuitos y en la hoja de datos de su familia.</p>`;
+  return `${cabW(M,'1','Instrumentos del proyecto','Base de datos central. Cada fila alimenta los listados, el diagrama de lazo, el detalle de montaje, la hoja de datos y la especificación.')}
+  ${win('tabla','Instrumentos','i',t+'<p class="note">El nombre de un tag muestra, abajo, todo lo que depende de él.</p>','tins')}${win('traza','Cruce del tag','b',M.ins.length?sinCab(V.traza(M)):'<p class="note">Aún no hay instrumentos.</p>')}${win('nuevo','Incorporar','d',nuevo)}`;};
 
 /* ---------- 5 · Viñeta y formato de planos ---------- */
 V.vin=M=>{const sel=k=>VIN[k].map(o=>`<label><input type="radio" name="vin-${k}" value="${o.id}" ${S.vin[k]===o.id?'checked':''}><span>${esc(o.n)}<span class="ruta">${esc(o.ruta)}</span></span></label>`).join('');
   const F=fmtDe(),K=F[1]/W,est=(VIN.plano.find(o=>o.id===S.vin.plano)||VIN.plano[0]).est;
-  const pd={v:{...S.vinG},est,revs:[{n:REVL[S.fase]}],tit:''},d0=M.docs.find(d=>d.ent==='laz');
-  const prev=`<svg viewBox="632 ${H-198} ${W-664} 166" class="hoja vprev" role="img" aria-label="Vista previa de la viñeta elegida" xmlns="http://www.w3.org/2000/svg"><rect x="600" y="${H-220}" width="${W}" height="260" class="papel"></rect>${vineta(pd,M,{code:d0?d0.code:'',t1:'DIAGRAMA DE LAZO',t2:'TÍTULO DEL PLANO'})}</svg>`;
-  const e=0.118,fig=`<svg viewBox="-4 -4 ${1189*e+8} ${841*e+8}" class="fmtfig" role="img" aria-label="Tamaños de lámina, ${F[0]} elegido">${FMTS.map(f=>`<rect x="0" y="${(841-f[2])*e}" width="${f[1]*e}" height="${f[2]*e}" class="${f[0]===F[0]?'on':''}"></rect><text x="${f[1]*e-3}" y="${(841-f[2])*e+11}" text-anchor="end" class="${f[0]===F[0]?'on':''}">${f[0]}</text>`).join('')}</svg>`;
-  return `${cab('10 En Trabajo\\19 FORMATOS PLA-DOC','Viñeta y formato de planos','Elige la viñeta tipo y el tamaño de lámina. Los diagramas de lazo y los detalles de montaje se crean con esta viñeta; los campos comunes se llenan una vez y se copian a cada plano nuevo.')}
-  <div class="grid2"><div class="card"><h2><span class="nstep">1</span>Viñeta tipo</h2><div class="opt">${sel('plano')}</div></div>
-   <div class="card"><h2><span class="nstep">2</span>Formato de lámina</h2><div class="fmtw"><div class="opt fmto">${FMTS.map(f=>`<label><input type="radio" name="vin-fmt" value="${f[0]}" ${f[0]===F[0]?'checked':''}><span><b>${f[0]}</b> <span class="mono">${f[1]} × ${f[2]} mm</span></span></label>`).join('')}</div>${fig}</div>
-    <p class="note">El DXF sale en milímetros a escala 1:1 de la lámina ${F[0]}; el texto general queda de ${(9*0.72*K).toFixed(1).replace('.',',')} mm de alto.${K<0.5?' En este tamaño conviene imprimir sin reducir.':''}</p></div></div>
-  <div class="card"><h2>Así queda la viñeta</h2><div class="vprevw">${prev}</div><p class="note">Los textos en ámbar están pendientes: se completan en los campos de abajo o en cada plano.</p></div>
-  <div class="card"><h2><span class="nstep">3</span>Campos comunes de la viñeta</h2><p class="note">Los que quedan vacíos aparecen en ámbar como PENDIENTE en los planos.</p>
-  <div class="form">${VF.map(([k,l])=>`<label for="g-${k}">${esc(l)}<input id="g-${k}" data-g="${k}" value="${esc(S.vinG[k]||'')}" class="${vv(S.vinG[k])?'':'inpend'}"></label>`).join('')}</div></div>
-  <div class="grid2"><div class="card"><h2>Documentos (Word)</h2><div class="opt">${sel('doc')}</div></div><div class="card"><h2>Listados (Excel)</h2><div class="opt">${sel('lista')}</div></div></div>
-  <div class="row"><button class="btn pri" data-v="nuevo">Crear planos con esta viñeta</button><span class="note">${S.planos.length} plano(s) creados · al cambiar la viñeta tipo, los planos ya creados conservan la suya.</span></div>`;};
+  const pd={v:{...S.vinG},est,revs:[{n:REVL[S.fase]}],tit:''},d0=M.docs.find(d=>d.ent==='det')||M.docs.find(d=>d.ent==='laz');
+  const prev=`<div class="vprevw"><svg viewBox="632 ${H-198} ${W-664} 166" class="hoja vprev" role="img" aria-label="Vista previa de la viñeta elegida" xmlns="http://www.w3.org/2000/svg"><rect x="600" y="${H-220}" width="${W}" height="260" class="papel"></rect>${vineta(pd,M,{code:d0?d0.code:'',t1:'DETALLE DE MONTAJE',t2:'TÍTULO DEL PLANO'})}</svg></div>
+   <p class="note">Los textos en ámbar están pendientes: se completan abajo, en «Campos comunes», o en cada plano. Esta viñeta y el formato se usan en los detalles de montaje y en los planos de lazo «con viñeta del proyecto».</p>
+   <div class="fmtres">${'@@FIG@@'}<div><b>Lámina ${F[0]}</b><span class="mono">${F[1]} × ${F[2]} mm</span><span class="note">Texto general de ${(9*0.72*K).toFixed(1).replace('.',',')} mm en el DXF</span><button class="btn" data-ic="vent:fmt">Cambiar formato</button></div></div>`;
+  const e=0.118,fig0=`<svg viewBox="-4 -4 ${1189*e+8} ${841*e+8}" class="fmtfig" role="img" aria-label="Tamaños de lámina, ${F[0]} elegido">${FMTS.map(f=>`<rect x="0" y="${(841-f[2])*e}" width="${f[1]*e}" height="${f[2]*e}" class="${f[0]===F[0]?'on':''}"></rect><text x="${f[1]*e-3}" y="${(841-f[2])*e+11}" text-anchor="end" class="${f[0]===F[0]?'on':''}">${f[0]}</text>`).join('')}</svg>`;
+  const fig=fig0,prev2=prev.replace('@@FIG@@',fig0);
+  const fmt=`<div class="opt">${FMTS.map(f=>`<label><input type="radio" name="vin-fmt" value="${f[0]}" ${f[0]===F[0]?'checked':''}><span><b>${f[0]}</b> <span class="mono">${f[1]} × ${f[2]} mm</span></span></label>`).join('')}</div>
+    <p class="note">El DXF sale en milímetros a escala 1:1 de la lámina ${F[0]}; el texto general queda de ${(9*0.72*K).toFixed(1).replace('.',',')} mm de alto.${K<0.5?' En este tamaño conviene imprimir sin reducir.':''}</p>`;
+  const campos=`<p class="note">Se llenan una vez y se copian a cada plano nuevo. Los vacíos aparecen en ámbar como PENDIENTE.</p><div class="form">${VF.map(([k,l])=>`<label for="g-${k}">${esc(l)}<input id="g-${k}" data-g="${k}" value="${esc(S.vinG[k]||'')}" class="${vv(S.vinG[k])?'':'inpend'}"></label>`).join('')}</div>`;
+  return `${cabW(M,'5','Viñeta y formato de planos','Elige la viñeta tipo y el tamaño de lámina a la derecha; al centro se ve cómo queda y abajo se llenan los campos comunes.')}
+  ${win('prev','Viñeta','i',prev2)}${win('campos','Campos comunes','b',campos)}${win('tipo','Viñeta tipo','d',`<div class="opt">${sel('plano')}</div><p class="note">Al cambiarla, los planos ya creados conservan la suya.</p>`)}${win('fmt','Formato de lámina','d',fmt)}${win('docs','Documentos y listados','d',`<h3 class="wsub">Documentos (Word)</h3><div class="opt">${sel('doc')}</div><h3 class="wsub">Listados (Excel)</h3><div class="opt">${sel('lista')}</div>`)}`;};
 
-/* ---------- 6 y 7 · Planos ---------- */
-function vistaLaz(M){const lz=M.ins.filter(i=>i.kind),fal=lz.filter(i=>!S.planos.some(p=>(p.ent||'laz')==='laz'&&p.tag===i.tag)).length;
-  return vistaEnt('laz',M).replace('<div class="row">',`<div class="row"><button class="btn pri" data-accion="crear-todos"${fal?'':' disabled'}>Dibujar los ${fal} lazo(s) que faltan</button><button class="btn" data-v="nuevo">Nuevo plano con asistente</button><button class="btn" data-v="planos">Planos dibujados (${S.planos.length})</button><span class="note">Lámina ${fmtDe()[0]} · viñeta del paso 5</span></div><div class="row">`);}
-function contDet(M){const X=XC();let L=null;try{L=X&&PR?X.instrumentos():null;}catch(e){}
-  const rows=[...new Set(M.ins.map(i=>i.t.det))].map(f=>{const tags=M.ins.filter(i=>i.t.det===f).map(i=>i.tag);let mo=null;if(L)tags.some(t=>{try{const r=X.porTag(t,L);mo=r&&r.docs.find(x=>x.g==='Montaje');}catch(e){}return !!mo;});return {f,tags,mo,pl:S.planos.find(p=>p.ent==='det'&&p.key===f)};});
-  return tabla([{h:'Familia de detalle',f:r=>`<b>${esc(r.f.replace(/^\d+\s*/,''))}</b>`},{h:'Instrumentos de la base que lo usan',f:r=>r.tags.map(tagChip).join(' ')},
-    {h:'Plano del detalle',f:r=>r.pl?`<button class="btn mini" data-v="plano:${r.pl.id}">Abrir</button>`:`<button class="btn mini" data-creardoc="det|${esc(r.f)}">Dibujar</button>`},
-    {h:'Modelo 3D de referencia',f:r=>r.mo?`<button class="btn mini" data-ic="url:${esc(r.mo.href)}" title="${esc(r.mo.det||'')}">${esc(r.mo.n)}</button>`:'<span class="note">—</span>'}],rows)+'<p class="note">Cada familia agrupa los instrumentos de la base que se montan igual. El plano trae el detalle típico y su lista de materiales.</p>';}
+/* ---------- 6 (con viñeta del proyecto) y 7 · Planos en ventanas: la lista a la izquierda, el plano al centro con sus campos debajo y las acciones a la derecha ---------- */
+function cuerpoCajon(k,p,i,M,pe){const a=PT;PT=k;let h='';try{h=cajon(p,i,M,pe);}catch(e){}PT=a;const m=/<div class="cbody">([\s\S]*)<\/div><\/aside>$/.exec(h);return m?m[1]:'';}
+function vistaPlanos(M,id,ent0){let p=id?S.planos.find(x=>x.id===id):null;const ent=p?(p.ent||'laz'):ent0,esL=ent==='laz';
+  let i=p&&esL?M.ins.find(x=>x.tag===p.tag):null,huerfano=null;if(p&&esL&&!i){huerfano=p;p=null;}
+  const d=p?docPlano(p,M):null;if(p&&!d){huerfano=p;p=null;}const pe=p?pendientes(p,M):[];
+  let lista='',faltan=0;
+  if(esL){const lz=M.ins.filter(x=>x.kind);faltan=lz.filter(x=>!S.planos.some(q=>(q.ent||'laz')==='laz'&&q.tag===x.tag)).length;
+    lista=lz.map(x=>{const pl=S.planos.find(q=>(q.ent||'laz')==='laz'&&q.tag===x.tag),dd=docDe(M,'laz',q=>q.tag===x.tag),n=pl?pendientes(pl,M).length:0;
+      return `<button class="lzc${p&&p.tag===x.tag?' on':''}" ${pl?`data-v="plano:${pl.id}"`:`data-crear="${esc(x.tag)}"`} title="${pl?'Abrir el plano':'Dibujar este lazo'}"><b class="mono">${esc(x.tag)}</b><span>${esc(x.desc)}</span><span class="mono note">${esc(dd?dd.code:'')}${x.tip?' · típico '+esc(x.tip.c):''}</span>${pl?(n?`<span class="chip nv">${n} campo(s) pendiente(s)</span>`:'<span class="chip c">Dibujado</span>'):'<span class="chip n">Sin dibujar · clic para dibujarlo</span>'}</button>`;}).join('')||'<p class="note">La base no tiene instrumentos cableados todavía.</p>';}
+  else{const ds=M.docs.filter(x=>x.ent==='det'&&x.key);faltan=ds.filter(x=>!tienePlano(x)).length;
+    lista=ds.map(x=>{const pl=S.planos.find(q=>q.ent==='det'&&q.key===x.key),n=pl?pendientes(pl,M).length:0,tags=M.ins.filter(k=>k.t.det===x.key).map(k=>k.tag);
+      return `<button class="lzc${p&&p.key===x.key?' on':''}" ${pl?`data-v="plano:${pl.id}"`:`data-creardoc="det|${esc(x.key)}"`} title="${pl?'Abrir el plano':'Dibujar este detalle'}"><b>${esc(x.key.replace(/^\d+\s*/,''))}</b><span>${tags.length} instrumento(s): ${esc(tags.slice(0,6).join(', '))}${tags.length>6?'…':''}</span><span class="mono note">${esc(x.code)}</span>${pl?(n?`<span class="chip nv">${n} campo(s) pendiente(s)</span>`:'<span class="chip c">Dibujado</span>'):'<span class="chip n">Sin dibujar · clic para dibujarlo</span>'}</button>`;}).join('')||'<p class="note">La base no tiene instrumentos todavía.</p>';}
+  const vn=(VIN.plano.find(o=>o.id===S.vin.plano)||VIN.plano[0]).n;
+  const acc=`<div class="accs"><button class="btn pri" ${esL?'data-accion="crear-todos"':'data-ic="det-todos"'}${faltan?'':' disabled'}>Dibujar los ${faltan} que faltan</button>
+    ${p?`<h3 class="wsub">Este plano</h3><button class="btn" data-accion="dxf">Descargar DXF (lámina ${fmtDe()[0]})</button><button class="btn" data-accion="html" title="Un solo archivo para compartir o abrir en el teléfono: buscar y seguir cables sin la aplicación">HTML interactivo</button>${esL?`<button class="btn" data-accion="csv" title="Listado de cables con columna Descripción editable en Excel">Cables CSV</button><button class="btn" data-accion="csvin" title="Volver a cargar el CSV con las descripciones editadas">Importar descripciones</button>`:''}<button class="btn" data-borrarplano="${p.id}">Quitar plano</button>`:''}
+    ${huerfano?`<p class="note">Hay un plano cuyo origen ya no existe en la base.</p><button class="btn" data-borrarplano="${huerfano.id}">Quitar ese plano</button>`:''}
+    <h3 class="wsub">Viñeta y formato</h3><p class="note">${esc(vn)} · lámina ${fmtDe()[0]}.</p><button class="btn" data-v="vin">Cambiar en el paso 5</button></div>`;
+  const hoja=p?`<div class="hojaw">${dibujar(p,M)}</div><p class="note">El plano se redibuja con cada cambio de la base. Los textos en ámbar están pendientes: haz clic en uno para ir a su campo.</p>`
+    :`<div class="vacio"><b>${esL?'Aún no hay planos de lazo dibujados':'Aún no hay detalles de montaje dibujados'}</b><p class="note">Elige uno en la lista para dibujarlo, o usa «Dibujar los ${faltan} que faltan» en Acciones.</p></div>`;
+  const pends=pe.length?`<div class="pends"><b>Pendientes</b>${pe.map(([t,k,l])=>`<button class="chip nv" data-ir="${t}:${k}">${esc(l)}</button>`).join(' ')}</div>`:'';
+  const alt=esL?`<div class="seg" role="tablist" aria-label="Tipo de diagrama"><button role="tab" aria-selected="false" data-v="emb:laz">Diagramas ISA-5.4 (A3)</button><button role="tab" aria-selected="true" data-v="ent:laz">Planos con viñeta del proyecto</button></div>`:'';
+  const info=p&&d?`<span class="mono">${esc(d.code)}</span><span>${esc(esL?'Lazo '+p.tag+(i?' · '+i.desc:''):d.title)}</span>${pe.length?`<button class="chip nv" data-ic="vent:vin" title="Ver los campos pendientes en la pestaña Viñeta">${pe.length} campo(s) pendiente(s)</button>`:'<span class="chip c">Sin pendientes</span>'}`:'';
+  return `${cabW(M,esL?'6':'7',esL?'Diagramas de lazo':'Detalles de montaje',esL?'Plano de lazo con la viñeta tipo y el formato del paso 5, dibujado desde la base de instrumentos.':'Un detalle por familia de instrumentos de la base, con su lista de materiales y la viñeta del paso 5.',alt+info)}
+  ${win('lista',esL?'Lazos':'Detalles','l',`<div class="lzl">${lista}</div>`)}${win('plano','Plano','i',hoja)}
+  ${p?win('vin','Viñeta','b',pends+cuerpoCajon('vin',p,i,M,pe),'cbody'):''}${p&&esL&&i?win('ins','Instrumento','b',cuerpoCajon('ins',p,i,M,pe),'cbody')+win('tar','Típico y tarjetas','b',cuerpoCajon('tar',p,i,M,pe),'cbody'):''}${p?win('rev','Revisiones','b',cuerpoCajon('rev',p,i,M,pe),'cbody'):''}${win('acc','Acciones','d',acc)}`;}
 
 /* ---------- Eventos propios (antes que los de la base) ---------- */
-document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;let el;
-  if(el=t.closest('[data-ic]')){const a=el.dataset.ic;e.preventDefault();e.stopPropagation();
+document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;let el;const para=()=>{e.preventDefault();e.stopPropagation();};
+  if(el=t.closest('[data-ic]')){const a=el.dataset.ic;para();
     if(a==='tema'){try{localStorage.setItem('reyengi-tema',temaIC()==='claro'?'oscuro':'claro')}catch(err){}ponTema();render();return;}
     if(a==='cruzar'){cruzar(false,true).then(()=>{if(!S.vista.startsWith('emb:'))render();});return;}
+    if(a==='det-todos'){const M=modelo();let n=0;M.docs.filter(d=>d.ent==='det'&&d.key&&!tienePlano(d)).forEach(d=>{crearDoc('det',d.key);n++;});save();ir('ent:det');toast(n+' detalle(s) de montaje dibujados.');return;}
+    if(a.startsWith('vent:')){abrirVent(a.slice(5));return;}
     if(a.startsWith('sub:')){const p=a.split(':');subEmb(p[1],p[2]);return;}
     if(a.startsWith('url:')){abrirUrl(a.slice(4),el.title||el.textContent);return;}
     return;}
-  if((el=t.closest('#main a[href]'))&&!el.hasAttribute('download')&&el.target!=='_blank'){const h=el.getAttribute('href')||'';if(h&&h[0]!=='#'&&!/^(blob|data|javascript|mailto):/.test(h)&&abrirUrl(el.href,el.textContent)){e.preventDefault();e.stopPropagation();}}
+  // un campo pendiente (en la lista o sobre el plano) lleva a su pestaña sin redibujar
+  if(el=t.closest('[data-ir]')){para();const [ti,k]=el.dataset.ir.split(':');abrirVent(ti==='v'?'vin':'ins',(ti==='v'?'pv-':'pi-')+k);return;}
+  if(el=t.closest('svg.hoja .pend[data-f]')){para();abrirVent('vin','pv-'+el.dataset.f);return;}
+  if(el=t.closest('[data-borrarplano]')){para();const p=S.planos.find(x=>x.id===el.dataset.borrarplano),en=p?(p.ent||'laz'):'laz';S.planos=S.planos.filter(x=>x.id!==el.dataset.borrarplano);save();ir('ent:'+en);toast('Plano quitado.');return;}
+  if((el=t.closest('#main a[href]'))&&!el.hasAttribute('download')&&el.target!=='_blank'){const h=el.getAttribute('href')||'';if(h&&h[0]!=='#'&&!/^(blob|data|javascript|mailto):/.test(h)&&abrirUrl(el.href,el.textContent))para();}
 },true);
-window.addEventListener('resize',ajustaEmb);
+window.addEventListener('resize',()=>{ajustaEmb();ajustaVent();});
 window.addEventListener('storage',ev=>{if(ev.key==='reyengi-tema')ponTema();});
 
 /* ---------- Render y eventos ---------- */
@@ -1733,17 +1874,17 @@ function leerCsvCables(txt){txt=String(txt).replace(/^\ufeff/,'');const sep=(txt
   S.desc=S.desc||{};let n=0;filas.forEach(r=>{const c=(r[ic]||'').trim(),d=(r[id]||'').trim();if(!c)return;if(d){if(S.desc[c]!==d){S.desc[c]=d;n++;}}else if(S.desc[c]){delete S.desc[c];n++;}});return n;}
 function bajar(nombre,txt,tipo){const b=new Blob([txt],{type:tipo}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nombre.replace(/[\\/:*?"<>|]+/g,'-');document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},800);}
 
-function render(){
+function render(){const __sc=capturaVent();
   const M=modelo();
   document.getElementById('pc').textContent=`${S.proy.cod} · ${S.proy.cliente}`;document.getElementById('pn').textContent=S.proy.nombre;
   document.getElementById('fases').innerHTML=FASES.map(([k,n])=>`<button data-f="${k}" aria-pressed="${S.fase===k}">${n}</button>`).join('');
   pintaArbol(M);const v=S.vista;
-  const html=v.startsWith('emb:')?V.emb(M,v.slice(4)):v==='ent:laz'?vistaLaz(M):v.startsWith('ent:')?vistaEnt(v.slice(4),M):v.startsWith('plano:')?V.plano(M,v.slice(6)):(V[v]||V.inicio)(M);
-  const main=document.getElementById('main');main.innerHTML=`<div class="vw${v.startsWith('plano:')?' ancho':v.startsWith('emb:')?' ancho embv':v==='inicio'?' ancho':''}">${html}${v.startsWith('emb:')?'':pasosHtml(M)}</div>`;pintaCruz();if(v.startsWith('emb:'))montarEmb(v.slice(4));else autoCruz();
+  const html=v.startsWith('emb:')?V.emb(M,v.slice(4)):v.startsWith('plano:')?vistaPlanos(M,v.slice(6)):v==='ent:laz'||v==='ent:det'?vistaPlanos(M,null,v.slice(4)):(V[v]||V.inicio)(M);
+  const main=document.getElementById('main');main.innerHTML=`<div class="vw ancho${v.startsWith('emb:')?' embv':''}">${html}</div>`;pintaCruz();ventanas(__sc);if(v.startsWith('emb:'))montarEmb(v.slice(4));else autoCruz();
   if(v==='ins')llenaIns();if(v.startsWith('plano:'))montarVisor(null,M);}
 function llenaIns(){const t=document.getElementById('i-tipo'),c=document.getElementById('i-con'),a=document.getElementById('i-alim');if(!t)return;
   c.innerHTML=TIPOS[t.value].ok.map(k=>`<option value="${k}">${k} · ${esc(CONEX[k].proto)}</option>`).join('');a.innerHTML=TIPOS[t.value].alims.map(k=>`<option value="${k}">${esc(ALIMN[k]||k)}</option>`).join('');}
-function ir(v){if(!vistaOk(v))v=MAPV[v]||'inicio';S.vista=v;try{localStorage.setItem('reyengi-ic-vista',v)}catch(e){}save();render();document.getElementById('main').scrollIntoView({block:'start'});
+function ir(v){v=resuelve(v);S.vista=v;try{localStorage.setItem('reyengi-ic-vista',v)}catch(e){}save();render();if(matchMedia('(max-width:880px)').matches)document.getElementById('main').scrollIntoView({block:'start'});
   if(!v.startsWith('emb:'))cruzar(true).then(inf=>{if(inf&&(inf.suite4||inf.senales||inf.instLazos||inf.hojas)&&S.vista===v)render();});}
 let tt;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,4200);}
 const planoAct=()=>S.vista.startsWith('plano:')?S.planos.find(p=>p.id===S.vista.slice(6)):null;
@@ -1779,7 +1920,7 @@ document.addEventListener('click',e=>{const q=s=>e.target.closest(s);let el;
     if(a==='crear'){const pl=crearPlano(W8.tag,W8.est);pl.est=W8.est;save();ir('plano:'+pl.id);toast(`Plano de ${pl.tag} creado con la viñeta ${W8.est}.`);}
     if(a==='crear-fase'){const n=crearTodos(W8.est);save();render();toast(`${n} planos dibujados con la viñeta del proyecto.`);}
     if(a==='crear-otro'){const sel=document.getElementById('w-doc');if(sel){const [en,ke]=sel.value.split('|');const pl=crearDoc(en,ke,W8.est);pl.est=W8.est;save();ir('plano:'+pl.id);toast('Plano creado.');}}
-    if(a==='crear-todos'){const M=modelo();let n=0;M.ins.filter(i=>i.kind).forEach(i=>{if(!S.planos.some(p=>p.tag===i.tag)){nuevoPlano(i.tag,W8.est);n++;}});save();render();toast(`${n} planos de lazo creados.`);}
+    if(a==='crear-todos'){const M=modelo();let n=0;M.ins.filter(i=>i.kind).forEach(i=>{if(!S.planos.some(p=>(p.ent||'laz')==='laz'&&p.tag===i.tag)){nuevoPlano(i.tag,W8.est);n++;}});save();ir('ent:laz');toast(`${n} planos de lazo dibujados.`);}
     if(a==='cajon'){S.cajonOff=!S.cajonOff;save();render();}
     if(a==='prop-todo'){VF.forEach(([k])=>{S.planos.forEach(x=>x.v[k]=p.v[k]);S.vinG[k]=p.v[k];});save();render();toast(`Viñeta aplicada a los ${S.planos.length} planos del proyecto.`);}
     if(a==='impacto'){const nv=document.getElementById('pi-tag').value.trim().toUpperCase();if(!/^[A-Z]{1,5}-\d{2,5}[A-Z]?$/.test(nv)){toast('Escribe el tag con formato ISA, por ejemplo PIT-1650.');return;}
@@ -1823,8 +1964,8 @@ document.addEventListener('submit',e=>{if(e.target.id!=='fins')return;e.preventD
   if(S.ins.some(i=>i.tag===tag)){err.textContent=`${tag} ya está en el proyecto.`;err.hidden=false;return;}
   const antes=modelo().docs.length;S.ins.push({tag,desc:g('i-desc')||'Sin servicio',tipo:g('i-tipo'),con:g('i-con'),alim:g('i-alim'),pid:(g('i-pid')||'PID-01').toUpperCase()});
   S.sel=tag;save();render();const M=modelo();toast(`${tag} incorporado: aparece en ${(M.traza[tag]||[]).length} documentos (${M.docs.length-antes} nuevos).`);});
-{let v0='inicio';try{v0=localStorage.getItem('reyengi-ic-vista')||'inicio'}catch(e){}S.vista=vistaOk(v0)&&v0!=='emb:url'?v0:'inicio';}
-ponTema();irHash();if(PR)save();
+{let v0='inicio';try{v0=localStorage.getItem('reyengi-ic-vista')||'inicio'}catch(e){}S.vista=v0==='emb:url'?'inicio':v0;}
+ponTema();irHash();S.vista=resuelve(S.vista);if(PR)save();
 render();
 cruzar(true).then(inf=>{if(inf&&!S.vista.startsWith('emb:'))render();});
 </script>

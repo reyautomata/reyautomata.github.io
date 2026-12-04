@@ -28,7 +28,7 @@
 .dk-vacio { margin: auto; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .dk-grupo { animation: none; } .dk-marca, .dk-sep::after, .dk-tab { transition: none; } }
 /* ── Módulos convertidos en mesa de trabajo (mesa/modulo.js) ── */
-.dkm-host { margin-top: 8px; min-height: 420px; }
+.dkm-host { margin-top: 8px; min-height: 420px; grid-column: 1 / -1; min-width: 0; }
 .dkm-p { padding: 10px 12px; }
 .dkm-p > :first-child { margin-top: 0; }
 .dkm-p .dform { position: static; max-height: none; overflow: visible; }
