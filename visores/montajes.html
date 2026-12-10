@@ -105,6 +105,10 @@ footer { max-width: 1320px; margin: 0 auto; color: var(--muted); font-size: 11.5
 @media (max-width: 600px) { .brandlogo { height: 30px; } .topin .sep { display: none; } h1 { font-size: 18px; } }
 /* Visor abierto */
 .viewer { position: fixed; inset: 0; z-index: 20; background: var(--bg); display: grid; grid-template-rows: auto minmax(0, 1fr); }
+/* Dentro de la suite el detalle queda bajo la cinta de opciones y al lado del explorador, no encima de ellos; «Volver» está en la cinta */
+body.rs-cinta-on .viewer { top: var(--rs-cinta, 0px); }
+body.rs-cinta-on .vbar #back { display: none; }
+@media (min-width: 901px) { body.rs-marco .viewer { left: var(--rs-w, 0px); } body.rs-marco.rs-plegado .viewer { left: 0; border-left: 22px solid var(--bg); } body.rs-plegado .rs-pestana { z-index: 22; } }
 .vbar { display: flex; align-items: center; gap: 8px; background: #021D3D; color: var(--brand-fg); padding: 6px max(12px, env(safe-area-inset-right, 0px)) 6px max(12px, env(safe-area-inset-left, 0px)); padding-top: calc(6px + env(safe-area-inset-top, 0px)); border-bottom: 1px solid #0A3B70; }
 .vbar button { font: 600 12.5px var(--f-body); background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 6px 11px; min-height: 32px; cursor: pointer; }
 .vbar button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
@@ -501,7 +505,7 @@ footer p { margin: 0 0 4px; }
 <footer><p class="fbrand"><b>ReyEngi</b> · Ingeniería de instrumentación y control para la minería · conceptual, básica y de detalle · greenfield y brownfield</p><p>Modelos referenciales con proporciones aproximadas. Las posiciones de etiquetas que muevas se guardan en este navegador. La verificación normativa apoya al ingeniero y no reemplaza la revisión del proyecto.</p></footer>
 
 <div class="viewer" id="viewer" hidden>
-  <div class="vbar"><button type="button" id="back">← Menú</button><span id="vTitle"></span><a class="vhd" id="vHd" hidden>Hoja de datos</a><a class="vhd" id="vEt" hidden>Especificación técnica</a><div class="vexp"><button type="button" id="vExp" aria-haspopup="true" aria-expanded="false">Exportar 3D ▾</button><div class="vexp-menu" id="vExpMenu" role="menu" hidden><button type="button" role="menuitem" data-fmt="obj"><b>OBJ</b><small>Revit 2025 · SolidWorks · con colores (.zip)</small></button><button type="button" role="menuitem" data-fmt="stl"><b>STL</b><small>SolidWorks · Revit 2025 · impresión 3D</small></button><button type="button" role="menuitem" data-fmt="dxf"><b>DXF 3D</b><small>AutoCAD · Revit (importar CAD) · capas por sistema</small></button><p>Mallas en mm, Z hacia arriba, tal como se ve el montaje.</p></div></div></div>
+  <div class="vbar"><button type="button" id="back">← Detalles de montaje</button><span id="vTitle"></span><a class="vhd" id="vHd" hidden>Hoja de datos</a><a class="vhd" id="vEt" hidden>Especificación técnica</a><div class="vexp"><button type="button" id="vExp" aria-haspopup="true" aria-expanded="false">Exportar 3D ▾</button><div class="vexp-menu" id="vExpMenu" role="menu" hidden><button type="button" role="menuitem" data-fmt="obj"><b>OBJ</b><small>Revit 2025 · SolidWorks · con colores (.zip)</small></button><button type="button" role="menuitem" data-fmt="stl"><b>STL</b><small>SolidWorks · Revit 2025 · impresión 3D</small></button><button type="button" role="menuitem" data-fmt="dxf"><b>DXF 3D</b><small>AutoCAD · Revit (importar CAD) · capas por sistema</small></button><p>Mallas en mm, Z hacia arriba, tal como se ve el montaje.</p></div></div></div>
   <iframe id="frame" title="Visor 3D"></iframe>
 </div>
 
@@ -563,9 +567,11 @@ window.__VIEWERS.forEach(function (v) { if (v._prep) return; v._prep = true; v.h
   document.getElementById('modeTxt').textContent = 'Visores 3D: se descargan al abrir el primero';
   var viewer = document.getElementById('viewer'), frame = document.getElementById('frame');
   function existe(id) { return V.some(function (x) { return x.id === id; }) || [].some.call(document.querySelectorAll('a.card[data-id]'), function (a) { return a.getAttribute('data-id') === id; }); }
+  function avisar(abierto) { window.RS_VOLVER = abierto ? { t: 'Detalles de montaje', ir: close } : null; try { window.dispatchEvent(new Event('rs-volver')); } catch (e) { /* */ } }   // botón «Volver» de la cinta
   function open(id) {
     if (window.__VBASE !== 'ok') {
       if (!existe(id)) return;
+      avisar(true);
       document.getElementById('vTitle').textContent = 'Cargando visores 3D…'; frame.srcdoc = ''; viewer.hidden = false; document.body.style.overflow = 'hidden';
       window.__cargarVisores(function (err) { if (err) { document.getElementById('vTitle').textContent = err.message; return; } if (!viewer.hidden) open(id); });
       return;
@@ -576,13 +582,14 @@ window.__VIEWERS.forEach(function (v) { if (v._prep) return; v._prep = true; v.h
     if (window.__docsVisor) window.__docsVisor(id, document.getElementById('vHd'), document.getElementById('vEt'));
     viewer.dataset.id = id; viewer.dataset.title = v.title;
     frame.srcdoc = v.html.replace('<head>', '<head><style>' + (window.__FONTS || '') + '</style>') + '<style id="rg-compacto">' + (window.__VCOMPACTO || '') + '</style>';
-    viewer.hidden = false; document.body.style.overflow = 'hidden';
+    viewer.hidden = false; document.body.style.overflow = 'hidden'; avisar(true);
     try { history.replaceState(null, '', '#' + id); } catch (e) { /* sin historial */ }
-    document.getElementById('back').focus();
+    (document.getElementById('rcVolver') || document.getElementById('back')).focus();
   }
   function close() {
     viewer.hidden = true; frame.srcdoc = ''; document.body.style.overflow = '';
-    try { history.replaceState(null, '', '#'); } catch (e) { /* */ }
+    try { history.replaceState(null, '', '#montajes'); } catch (e) { /* */ }   // se vuelve a la lista de detalles
+    avisar(false);
   }
   Array.prototype.forEach.call(document.querySelectorAll('a.card'), function (a) {
     a.addEventListener('click', function (e) { e.preventDefault(); open(a.getAttribute('data-id')); });
