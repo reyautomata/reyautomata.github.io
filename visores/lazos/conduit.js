@@ -654,8 +654,8 @@
     y += 2;
     // tabla de cables
     var cols = [[182, 'N°'], [192, 'CIRCUITO'], [242, 'CABLE'], [330, 'Ø mm'], [350, 'ÁREA mm²']];
-    o += '<rect x="180" y="' + (y - 4) + '' + '" width="200" height="6" fill="#022A55"/>';
-    cols.forEach(function (c) { o += '<text x="' + c[0] + '" y="' + y + '" font-size="3.2" font-weight="700" fill="#fff">' + c[1] + '</text>'; }); y += 5.5;
+    o += '<rect x="180" y="' + (y - 4) + '' + '" width="200" height="6" fill="#E6E6E6" stroke="#000" stroke-width="0.15"/>';
+    cols.forEach(function (c) { o += '<text x="' + c[0] + '" y="' + y + '" font-size="3.2" font-weight="700" fill="#000">' + c[1] + '</text>'; }); y += 5.5;
     r.lista.slice(0, 30).forEach(function (x, i) {
       [[182, String(i + 1)], [192, x.c.tag || '—'], [242, (x.k.cod !== '—' ? x.k.cod + ' ' : '') + x.k.desc], [330, n1(x.d, 1)], [350, n1(area(x.d), 1)]].forEach(function (c) { o += '<text x="' + c[0] + '" y="' + y + '" font-size="3">' + esc(String(c[1]).slice(0, 40)) + '</text>'; });
       o += '<line x1="180" x2="380" y1="' + (y + 1.4) + '" y2="' + (y + 1.4) + '" stroke="#bbb" stroke-width="0.15"/>'; y += 4.6;
@@ -669,8 +669,12 @@
     var yn = 205; o += '<text x="20" y="' + yn + '" font-size="3.6" font-weight="700">NOTAS</text>'; yn += 5;
     notas.forEach(function (t, i) { (window.LAZOS_DIBUJO && window.LAZOS_DIBUJO.cortar ? window.LAZOS_DIBUJO.cortar((i + 1) + '. ' + t, 95) : [(i + 1) + '. ' + t]).forEach(function (ln) { o += '<text x="20" y="' + yn + '" font-size="3">' + esc(ln) + '</text>'; yn += 4; }); });
     // rótulo
-    o += '<rect x="250" y="250" width="160" height="37" fill="none" stroke="#000" stroke-width="0.4"/>';
-    o += '<text x="254" y="258" font-size="3.2">PROYECTO: ' + esc(up(cfg.proyecto || cfg.cliente || '')) + '</text><text x="254" y="266" font-size="4.6" font-weight="700">DETALLE DUCTO ' + esc(dc.tag) + '</text><text x="254" y="274" font-size="3.2">' + esc(r.T.c + (r.elegido ? ' Ø ' + s[0] : '')) + ' · ' + r.n + ' CABLES</text><text x="254" y="282" font-size="3">ReyEngi · Suite de ingeniería I&amp;C</text>';
+    var prV = window.REProyectos ? window.REProyectos.activo() : {};
+    if (window.REVineta) o += window.REVineta.svg(250, 243, 160, 44, { titulo: 'DETALLE DUCTO ' + dc.tag, sub: [r.T.c + (r.elegido ? ' Ø ' + s[0] : '') + ' · ' + r.n + ' CABLES', dc.ruta ? up(dc.ruta) : ''], plano: (cfg.prefijoDucto || 'IN-CD-') + dc.tag, rev: prV.rev || '', hoja: '1 DE 1' });
+    else {
+      o += '<rect x="250" y="250" width="160" height="37" fill="none" stroke="#000" stroke-width="0.4"/>';
+      o += '<text x="254" y="258" font-size="3.2">PROYECTO: ' + esc(up(cfg.proyecto || cfg.cliente || '')) + '</text><text x="254" y="266" font-size="4.6" font-weight="700">DETALLE DUCTO ' + esc(dc.tag) + '</text><text x="254" y="274" font-size="3.2">' + esc(r.T.c + (r.elegido ? ' Ø ' + s[0] : '')) + ' · ' + r.n + ' CABLES</text><text x="254" y="282" font-size="3">ReyEngi · Suite de ingeniería I&amp;C</text>';
+    }
     return o + '</svg>';
   }
 

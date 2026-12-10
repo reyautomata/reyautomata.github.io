@@ -67,6 +67,7 @@ td button { min-height: 26px; padding: 0 7px; }
   <h1>Arquitectura de control <small id="proy">Proyecto activo</small></h1>
   <a class="btn" href="../lazos/#mod">Tarjetas y canales</a>
   <a class="btn" href="../lazos/#io">Señales de E/S</a>
+  <button type="button" data-re-vineta title="Tipo de viñeta, logo y datos de todos los planos del proyecto">Viñeta…</button>
   <button type="button" id="bSvg">Exportar SVG</button>
   <button type="button" class="pri" id="bPdf">Imprimir / PDF</button>
 </div></div>
@@ -151,6 +152,8 @@ td button { min-height: 26px; padding: 0 7px; }
   function l(x1, y1, x2, y2, w) { return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#111" stroke-width="' + (w || .3) + '"/>'; }
   function ini(n) { return String(n || '').split(/\s+/).filter(Boolean).map(function (w) { return w[0].toUpperCase(); }).join(''); }
   function vineta(x, y) {
+    // Viñeta del proyecto (tipo, logos y datos), la misma de los demás planos
+    if (window.REVineta) return window.REVineta.svg(x, y, 180, 44, { titulo: A.doc.titulo, plano: A.doc.codigo, rev: A.doc.rev || 'A', hoja: '1 DE 1' });
     var d = P.activo(), D = A.doc, s = r(x, y, 180, 44, { w: .5 });
     s += l(x, y + 11, x + 180, y + 11) + l(x, y + 25, x + 180, y + 25) + l(x, y + 34, x + 180, y + 34) + l(x + 60, y, x + 60, y + 11);
     s += t(x + 2, y + 3.6, 'CLIENTE', { fs: 1.8 }) + t(x + 2, y + 8.6, (d.cliente || '—').slice(0, 34), { fs: 2.8, b: 1 });
