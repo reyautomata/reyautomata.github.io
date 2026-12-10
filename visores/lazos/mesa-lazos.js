@@ -39,6 +39,9 @@
     aplicar: function (ids, fila) { return window.__LAZOS.emitir(ids, fila); },
     revisiones: function (id) { return window.__LAZOS.revisionesLazo(id); },
     ponerRevisiones: function (id, filas) { window.__LAZOS.ponerRevisionesLazo(id, filas); },
+    ponerLote: function (m) { window.__LAZOS.ponerRevisionesLazos(m); },
+    revDibujada: function (id) { return window.__LAZOS.revDibujada(id); },   // lo que muestra el cajetín, para comprobar la actualización
+    ver: function (id) { window.__LAZOS.seleccionar(id); },
     vista: function (id) { return window.__LAZOS.vistaLazo(id); },
     limpiar: function (ids) { window.__LAZOS.limpiarRevisionesLazos(ids); },
     descargar: function (ids, f) { window.__LAZOS.descargarLazos(ids, f); }
