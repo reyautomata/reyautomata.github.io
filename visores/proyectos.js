@@ -490,6 +490,60 @@
   }
   window.REVineta = { TIPOS: VIN_TIPOS, datos: vinDatos, cfg: vinCfg, svg: vinSvg, zona: vinZona, editar: vinEditar };
 
+  // ── Primera página de los documentos ────────────────────────────────────────
+  // Una sola forma de armar la portada en listados, especificaciones, requisiciones y memorias: título, cuadro de
+  // identificación, un único cuadro de revisiones y el cuadro de firmas. Sirve para la vista en pantalla y para Word.
+  //   o = { tipo, titulo, id: [fila], revs: [[rev, fecha, descripción, por, revisó, aprobó]], revCab, firmas: [[control, nombre, rol, fecha]], trasRevs }
+  //   fila de identificación = [[rótulo, valor, negrita]] (ocupa todo el ancho) o dos pares; un valor puede ser texto o { h: HTML }
+  var PT_REV = ['REV.', 'FECHA', 'DESCRIPCIÓN', 'POR', 'REVISÓ', 'APROBÓ'];
+  function ptEstilo() {
+    if (document.getElementById('re-pt-estilo')) return; var st = document.createElement('style'), S = ':is(.pg, .doc, .kdoc) '; st.id = 're-pt-estilo';
+    st.textContent = '.re-pt{display:flex;flex-direction:column;gap:5mm;color:#000;font-family:Arial,Helvetica,sans-serif}' +
+      '.re-pt-tit{text-align:center;padding:9mm 0 5mm;display:flex;flex-direction:column;gap:2mm}.re-pt-tit small{font-size:9.5pt;letter-spacing:.14em;text-transform:uppercase;color:#000}.re-pt-tit b{font-size:17pt;line-height:1.25;text-transform:uppercase;color:#000}' +
+      S + 'table.re-pt-t{width:100%;border-collapse:collapse;table-layout:fixed;margin:0;font-size:9pt}' +
+      S + 'table.re-pt-t th,' + S + 'table.re-pt-t td{border:.6pt solid #000;padding:1.5mm 2mm;vertical-align:middle;text-align:left;color:#000;background:#fff;font-size:9pt;line-height:1.3;overflow-wrap:anywhere;width:auto;font-weight:400}' +
+      S + 'table.re-pt-t th{background:#E6E6E6;font-weight:700;text-align:center;font-size:8pt;text-transform:uppercase}' +
+      S + 'table.re-pt-t td.r{background:#F2F2F2;font-weight:700;font-size:8pt;text-transform:uppercase}' + S + 'table.re-pt-t td.c{text-align:center}' + S + 'table.re-pt-t td.b{font-weight:700}' +
+      S + 'table.re-pt-t td.fir{height:9mm}' + S + 'table.re-pt-t caption{caption-side:top;text-align:left;font-weight:700;font-size:8.5pt;letter-spacing:.08em;text-transform:uppercase;padding:0 0 1.2mm;color:#000}' +
+      '.re-pt .acc{margin-top:-3mm}@media print{.re-pt{gap:5mm}}';
+    document.head.appendChild(st);
+  }
+  function ptVal(v) { return v && typeof v === 'object' && v.h != null ? v.h : escL(v == null ? '' : v); }
+  function ptTxt(v) { return v && typeof v === 'object' && v.h != null ? String(v.t == null ? String(v.h).replace(/<[^>]*>/g, '') : v.t) : String(v == null ? '' : v); }
+  function ptCols(l, anchos) { return '<colgroup>' + anchos.map(function (a) { return '<col style="width:' + a + '%">'; }).join('') + '</colgroup>'; }
+  function ptHtml(o) {
+    ptEstilo(); var revCab = o.revCab || PT_REV, nR = Math.min(revCab.length, Math.max.apply(null, [3].concat((o.revs || []).map(function (r) { return r.length; }))));
+    if (!o.revCab) revCab = PT_REV.slice(0, nR <= 3 ? 3 : 6); nR = revCab.length;
+    var anR = nR === 3 ? [10, 16, 74] : nR === 6 ? [8, 14, 42, 12, 12, 12] : [7, 13, 30, 12.5, 12.5, 12.5, 12.5];
+    var h = '<div class="re-pt"><div class="re-pt-tit">' + (o.tipo ? '<small>' + ptVal(o.tipo) + '</small>' : '') + '<b>' + ptVal(o.titulo) + '</b></div>';
+    h += '<table class="re-pt-t re-pt-id">' + ptCols(4, [22, 34, 18, 26]) + '<tbody>' + (o.id || []).map(function (f) {
+      return '<tr>' + f.map(function (p) { return '<td class="r">' + escL(p[0]) + '</td><td' + (f.length === 1 ? ' colspan="3"' : '') + (p[2] ? ' class="b"' : '') + '>' + ptVal(p[1]) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+    var revs = (o.revs && o.revs.length ? o.revs : [[]]);
+    h += '<table class="re-pt-t re-pt-rev"><caption>Revisiones</caption>' + ptCols(nR, anR) + '<thead><tr>' + revCab.map(function (c) { return '<th>' + escL(c) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      revs.map(function (r) { var c = ''; for (var i = 0; i < nR; i++) c += '<td' + (i === 2 ? '' : ' class="c"') + '>' + (r[i] == null || r[i] === '' ? '&nbsp;' : ptVal(r[i])) + '</td>'; return '<tr>' + c + '</tr>'; }).join('') + '</tbody></table>' + (o.trasRevs || '');
+    if (o.firmas && o.firmas.length) h += '<table class="re-pt-t re-pt-fir"><caption>Firmas</caption>' + ptCols(5, [30, 18, 24, 14, 14]) + '<thead><tr><th>Control</th><th>Nombre</th><th>Rol</th><th>Firma</th><th>Fecha</th></tr></thead><tbody>' +
+      o.firmas.map(function (r) { return '<tr><td class="b">' + ptVal(r[0]) + '</td><td class="c">' + ptVal(r[1]) + '</td><td>' + ptVal(r[2]) + '</td><td class="fir"></td><td class="c">' + ptVal(r[3]) + '</td></tr>'; }).join('') + '</tbody></table>';
+    return h + '</div>';
+  }
+  // Los mismos cuadros como bloques para el generador de Word (DOCX.generar)
+  function ptWord(o) {
+    var F = window.RE_FORMATO, B = [], revCab = o.revCab || PT_REV, nR = Math.min(revCab.length, Math.max.apply(null, [3].concat((o.revs || []).map(function (r) { return r.length; }))));
+    if (!o.revCab) revCab = PT_REV.slice(0, nR <= 3 ? 3 : 6); nR = revCab.length;
+    if (o.tipo) B.push({ p: ptTxt(o.tipo).toUpperCase(), c: true, sz: 20, color: F.tinta });
+    B.push({ p: ptTxt(o.titulo).toUpperCase(), c: true, b: true, sz: 34, color: F.tinta }, { p: '', c: true });
+    B.push({ tabla: { anchos: [38, 56, 30, 46], filas: (o.id || []).map(function (f) { var c = []; f.forEach(function (p) { c.push({ t: p[0], b: true, fill: F.sub, color: F.tinta, sz: 16 }, f.length === 1 ? { t: ptTxt(p[1]), b: !!p[2], cs: 3 } : { t: ptTxt(p[1]), b: !!p[2] }); }); if (f.length === 1) c.push(null, null); return c; }) } });
+    B.push({ p: '' }, { p: 'REVISIONES', b: true, sz: 17, color: F.tinta });
+    var anR = nR === 3 ? [18, 28, 124] : nR === 6 ? [14, 24, 72, 20, 20, 20] : [12, 22, 40, 24, 24, 24, 24];
+    B.push({ tabla: { cab: 1, anchos: anR, filas: [revCab].concat((o.revs && o.revs.length ? o.revs : [[]]).map(function (r) { var c = []; for (var i = 0; i < nR; i++) c.push(i === 2 ? ptTxt(r[i]) : { t: ptTxt(r[i]), c: true }); return c; })) } });
+    if (o.firmas && o.firmas.length) { B.push({ p: '' }, { p: 'FIRMAS', b: true, sz: 17, color: F.tinta });
+      B.push({ tabla: { cab: 1, anchos: [50, 30, 42, 24, 24], filas: [['Control', 'Nombre', 'Rol', 'Firma', 'Fecha']].concat(o.firmas.map(function (r) { return [{ t: ptTxt(r[0]), b: true }, { t: ptTxt(r[1]), c: true }, ptTxt(r[2]), '', { t: ptTxt(r[3]), c: true }]; })) } }); }
+    return B;
+  }
+  // Filas de identificación comunes a todos los documentos, con los datos del proyecto
+  function ptId(d) { return [[['Cliente', d.cliente]], [['Proyecto', d.proyecto]], [['Empresa de ingeniería', d.empresa], ['N° de proyecto', d.numero]], [[d.rotCodigo || 'Código', d.codigo, 1], ['Revisión', d.rev, 1]], [['ID / contrato', d.id], ['Fecha', d.fecha]]]; }
+  if (document.head) ptEstilo(); else document.addEventListener('DOMContentLoaded', ptEstilo);
+  window.REPortada = { html: ptHtml, word: ptWord, id: ptId };
+
   window.REProyectos = {
     GRUPOS: GRUPOS, DEFECTO: DEFECTO,
     lista: lista, activoId: activoId, activo: activo, datos: datos, guardar: guardar,

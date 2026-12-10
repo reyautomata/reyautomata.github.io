@@ -83,7 +83,9 @@
       tabs.addEventListener('scroll', desborde); tabs.addEventListener('wheel', function (e) { if (tabs.scrollWidth > tabs.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { tabs.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
       if (window.ResizeObserver) new ResizeObserver(desborde).observe(tabs);
       setTimeout(function () { var on = tabs.querySelector('.dk-tab.on'); if (on && tabs.scrollWidth > tabs.clientWidth) { var r = tabs.getBoundingClientRect(), q = on.getBoundingClientRect(); if (q.left < r.left) tabs.scrollLeft -= r.left - q.left + 20; else if (q.right > r.right) tabs.scrollLeft += q.right - r.right + 20; } desborde(); }, 0);
-      cab.append(fi, tabs, fd, oc, mas, mx, cx); n.p.forEach(function (id) { nodos[id].hidden = id !== n.a; cuerpo.append(nodos[id]); }); cuerpo.setAttribute('role', 'tabpanel'); g.append(cab, cuerpo); return g;
+      // Controles propios del panel activo (por ejemplo el zoom del plano o documento): van en la barra, junto a su pestaña
+      var ex = P[n.a].cab; if (ex) { cab.classList.add('dk-con-ex'); cab.append(fi, tabs, fd, oc, ex, mas, mx, cx); } else cab.append(fi, tabs, fd, oc, mas, mx, cx);
+      n.p.forEach(function (id) { nodos[id].hidden = id !== n.a; cuerpo.append(nodos[id]); }); cuerpo.setAttribute('role', 'tabpanel'); g.append(cab, cuerpo); return g;
     }
     function menu(ancla, items) { var v = document.querySelector('.dk-menu'); if (v) v.remove(); var m = el('div', 'dk-menu'), r = ancla.getBoundingClientRect(); m.setAttribute('role', 'menu');
       items.forEach(function (it) { var b = el('button', '', it[0]); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.onclick = function () { m.remove(); it[1](); }; m.append(b); });

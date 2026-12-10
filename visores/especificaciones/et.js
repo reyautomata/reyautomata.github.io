@@ -236,6 +236,15 @@
     };
   }
 
+  // Primera página con la forma común de los documentos: identificación, un solo cuadro de revisiones y firmas
+  function portadaComun(f, pr, P) {
+    var u = P.revs[P.revs.length - 1] || [];
+    return { tipo: 'Especificación técnica', titulo: f.titulo,
+      id: window.REPortada.id({ cliente: pr.cliente || '', proyecto: pr.proyecto || '', empresa: pr.contratista || '', numero: pr.numero || '', codigo: numeroEt(f, pr), rev: u[0] || '', id: pr.idCliente || '', fecha: u[1] || R.hoy() }),
+      revs: P.revs.map(function (r) { return [r[0], r[1], r[2]]; }),
+      firmas: P.control.map(function (r, i) { return [r[0], r[1] || '', r[2], [pr.porFecha, pr.revisoFecha, pr.aproboFecha][i] || '']; }) };
+  }
+
   // ── Vista HTML ─────────────────────────────────────────────────────────────────
   function e(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function tablaHtml(t) {
@@ -254,10 +263,8 @@
     var B = construir(f, pr, d), P = portada(f, pr, d), codigo = numeroEt(f, pr);
     var h = ['<article class="doc">'];
     h.push('<section class="portada"><div class="pt-marca"><img src="' + logoUrl() + '"' + logoAttr() + '><span>' + e(marcaDoc()) + '</span></div>');
-    h.push(tablaHtml({ cab: 0, filas: P.datos.map(function (r) { return [{ t: r[0] }, { t: r[1] }]; }) }).replace('<table class="tb">', '<table class="tb pt-datos">'));
-    h.push(tablaHtml({ cab: 1, filas: [['Control', 'Nombre', 'Rol', 'Firma', 'Fecha']].concat(P.control.map(function (r) { return [r[0], r[1] || '', r[2], '', '']; })) }));
-    h.push('<div class="revs">' + tablaHtml({ cab: 1, filas: [['Revisión', 'Descripción', 'Fecha']].concat(P.revs.map(function (r) { return [{ t: r[0], c: true }, r[2], { t: r[1], c: true }]; })) }) +
-      '<div class="no-imprimir acc"><button type="button" data-accion="rev">+ Agregar revisión</button></div></div>');
+    var PC = portadaComun(f, pr, P); PC.trasRevs = '<div class="no-imprimir acc"><button type="button" data-accion="rev">+ Agregar revisión</button></div>';
+    h.push(window.REPortada.html(PC));
     h.push('</section>');
     h.push('<section class="indice"><h2>Tabla de contenido</h2><ol>' + B.filter(function (b) { return b.h && b.h <= 2; }).map(function (b) {
       return '<li class="n' + b.h + '"><a href="#s-' + b.num.replace(/\./g, '-') + '">' + e(b.num + '  ' + b.t) + '</a></li>';
@@ -281,11 +288,7 @@
     bloques.push(logo ? { p: '', img: 70, c: true } : { p: 'ReyEngi', b: true, c: true, sz: 32, color: TINTA });
     bloques.push({ p: marcaDoc(), c: true, sz: 16, color: TINTA });
     bloques.push({ p: '', c: true });
-    bloques.push({ tabla: { anchos: [45, 125], filas: P.datos.map(function (r) { return [{ t: r[0], b: true, fill: C, color: TINTA }, { t: r[1], b: r[0] === 'TÍTULO' || r[0] === 'CÓDIGO' }]; }) } });
-    bloques.push({ tabla: { cab: 1, anchos: [42, 30, 42, 30, 26], filas: [['Control', 'Nombre', 'Rol', 'Firma', 'Fecha']].concat(P.control.map(function (r) { return [{ t: r[0], b: true }, { t: r[1] || '', c: true }, r[2], '', '']; })) } });
-    bloques.push({ tabla: { cab: 1, anchos: [25, 110, 35], filas: [['Revisión', 'Descripción', 'Fecha']].concat(P.revs.map(function (r) { return [{ t: r[0], c: true }, r[2], { t: r[1], c: true }]; })) } });
-    bloques.push({ p: 'CONTROL DE CAMBIOS', b: true, color: TINTA });
-    bloques.push({ tabla: { cab: 1, anchos: [22, 25, 18, 75, 30], filas: [['Revisión', 'Fecha', 'Página', 'Descripción del cambio', 'Responsable'], ['', '', '', '', ''], ['', '', '', '', '']] } });
+    bloques = bloques.concat(window.REPortada.word(portadaComun(f, pr, P)));
     bloques.push({ salto: true });
     bloques.push({ indice: true });
     bloques.push({ salto: true });

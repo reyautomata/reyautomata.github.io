@@ -140,15 +140,20 @@
     if (ED) return '<div class="ce bloque" contenteditable="plaintext-only" spellcheck="true" data-e="t:' + k + '">' + esc(t) + '</div>';
     return String(t || '').split(/\n\s*\n/).map(function (p) { return '<p>' + esc(p).replace(/\n/g, '<br>') + '</p>'; }).join('');
   }
+  // Primera página, igual en pantalla (con sus casillas editables) y en Word
+  function portadaDoc(d, enPantalla) {
+    var c = function (k, t, cls) { return enPantalla ? { h: ce(k, t, cls), t: t } : t; };
+    return { tipo: c('c:tipoDoc', d.tipoDoc), titulo: c('c:titulo', d.titulo),
+      id: [[['Cliente', c('p:cliente', d.cliente)]], [['Proyecto', c('p:proyecto', d.proyecto)]], [['Empresa de ingeniería', c('p:contratista', d.empresa)], ['N° de proyecto', d.numero]],
+        [['Código', c('c:codigo', d.codigo, d.codigo ? '' : 'vacio'), 1], ['Revisión', d.rev, 1]], [['ID / contrato', c('c:id', d.id)], ['Fecha', c('c:fecha', d.fecha)]]],
+      revs: d.revs.map(function (r) { return [r[0], r[2], r[1]]; }),
+      firmas: d.control.map(function (r) { return [r[0], c('p:' + r[4], r[1]), r[2], r[5] ? c('p:' + r[5], r[3]) : '']; }) };
+  }
   function htmlDoc(editable, soloAnexo) {
     ED = !!editable;
     var d = datosDoc(), G = grupos(), pie = '<p class="piepg">' + esc(d.codigo ? d.codigo + (d.rev !== '' ? ' R' + d.rev : '') : '') + '</p>', h = [];
     if (!soloAnexo) {
-    h.push('<div class="pg v">' + cabPagina() + '<div class="tit">' + ce('p:contratista', up(d.empresa)) + '</div>' +
-      '<table class="datos"><tr><td>TIPO DOCUMENTO</td><td>: ' + ce('c:tipoDoc', d.tipoDoc) + ' &nbsp;&nbsp; ' + ce('c:titulo', d.titulo) + '</td></tr><tr><td>TÍTULO PROYECTO</td><td>: ' + ce('p:proyecto', d.proyecto) + '</td></tr><tr><td>CLIENTE</td><td>: ' + ce('p:cliente', d.cliente) + '</td></tr><tr><td>ID</td><td>: ' + ce('c:id', d.id) + '</td></tr><tr><td>CÓDIGO</td><td>: <b>' + ce('c:codigo', d.codigo, d.codigo ? '' : 'vacio') + '</b> &nbsp;&nbsp; <b>FECHA DOCUMENTO:</b> ' + ce('c:fecha', d.fecha) + '</td></tr></table>' +
-      '<div style="height:24mm"></div>' + tabla(d.control.map(function (r) { return [r[0], { h: ce('p:' + r[4], r[1]) }, r[2], '', { h: r[5] ? ce('p:' + r[5], r[3]) : '' }]; }), ['Control', 'Nombre', 'Rol', 'Firma', 'Fecha']) + '<br>' +
-      tabla(d.revs.length ? d.revs : [['', '', '']], ['Revisión', 'Descripción', 'Fecha']) + '<br>' +
-      tabla(d.cambios.length ? d.cambios : [['', '', '', '', ''], ['', '', '', '', ''], ['', '', '', '', '']], ['Revisión', 'Fecha', 'Página', 'Descripción del cambio', 'Responsable']) + pie + '</div>');
+    h.push('<div class="pg v">' + cabPagina() + window.REPortada.html(portadaDoc(d, true)) + pie + '</div>');   // primera página: identificación, un solo cuadro de revisiones y firmas
     h.push('<div class="pg v">' + cabPagina() + '<div class="tit" style="font-size:12pt">' + esc(up(d.proyecto)) + '<br>' + esc(d.titulo) + '<br>' + esc(d.codigo) + '</div>' +
       '<h3>Tabla de contenido</h3><p>1 &nbsp; INTRODUCCIÓN<br>2 &nbsp; ALCANCE<br>3 &nbsp; ANTECEDENTES Y REFERENCIAS<br>ANEXO A: ' + esc(d.anexoA) + '</p>' +
       '<h2>1 &nbsp; INTRODUCCIÓN</h2>' + parrafos('intro', d.intro) + '<h2>2 &nbsp; ALCANCE</h2>' + parrafos('alcance', d.alcance) +
@@ -235,13 +240,8 @@
     return cargarLogo().then(function (logo) {
       var d = datosDoc(), G = grupos(), B = [];
       B.push(logo ? { p: '', img: 70, c: true } : { p: 'ReyEngi', b: true, c: true, sz: 32, color: TINTA });
-      B.push({ p: up(d.empresa), b: true, c: true, sz: 28, color: TINTA });
-      B.push({ tabla: { anchos: [45, 125], filas: [['TIPO DOCUMENTO', d.tipoDoc + '   ' + d.titulo], ['TÍTULO PROYECTO', d.proyecto], ['CLIENTE', d.cliente], ['ID', d.id], ['CÓDIGO', d.codigo + '      FECHA DOCUMENTO: ' + d.fecha]].map(function (r) { return [{ t: r[0], b: true, fill: SUB, color: TINTA }, r[1]]; }) } });
-      B.push({ p: '' });
-      B.push({ tabla: { cab: 1, anchos: [42, 30, 42, 30, 26], filas: [['Control', 'Nombre', 'Rol', 'Firma', 'Fecha']].concat(d.control.map(function (r) { return [{ t: r[0], b: true }, { t: r[1] || '', c: true }, r[2] || '', '', { t: r[3] || '', c: true }]; })) } });
-      B.push({ tabla: { cab: 1, anchos: [25, 110, 35], filas: [['Revisión', 'Descripción', 'Fecha']].concat((d.revs.length ? d.revs : [['', '', '']]).map(function (r) { return [{ t: r[0], c: true }, r[1], { t: r[2], c: true }]; })) } });
-      B.push({ p: 'CONTROL DE CAMBIOS', b: true, color: TINTA });
-      B.push({ tabla: { cab: 1, anchos: [22, 25, 18, 75, 30], filas: [['Revisión', 'Fecha', 'Página', 'Descripción del cambio', 'Responsable']].concat(d.cambios.length ? d.cambios : [['', '', '', '', ''], ['', '', '', '', '']]) } });
+      B.push({ p: marcaDoc(), c: true, sz: 16, color: TINTA });
+      B = B.concat(window.REPortada.word(portadaDoc(d, false)));
       B.push({ salto: true }, { indice: true }, { p: 'Lista de anexos', b: true, color: TINTA }, { p: 'ANEXO A: ' + d.anexoA }, { salto: true });
       B.push({ h: 1, num: '1', t: 'Introducción' }); String(d.intro).split(/\n\s*\n/).forEach(function (p) { B.push({ p: p }); });
       B.push({ h: 1, num: '2', t: 'Alcance' }); String(d.alcance).split(/\n\s*\n/).forEach(function (p) { B.push({ p: p }); });
@@ -345,7 +345,7 @@
       '<fieldset><legend>Identificación</legend>' + inp('codigo', 'Código del documento', 'ancho', 'Ej.: 1234-IN-LI-0001') + inp('fecha', 'Fecha') + inp('id', 'ID / contrato') + inp('tipoDoc', 'Tipo de documento', 'ancho') + inp('titulo', 'Título', 'ancho') + inp('anexoA', 'Título del Anexo A', 'ancho') + '</fieldset>' +
       '<fieldset><legend>Proyecto y firmas</legend>' + CAMPOS_PROY.map(function (c) { return '<label' + (/^(proyecto|cliente|contratista)$/.test(c[0]) ? ' class="ancho"' : '') + '>' + c[1] + '<input data-p="' + c[0] + '" value="' + esc(p[c[0]] || '') + '"></label>'; }).join('') + '</fieldset>' +
       '<fieldset><legend>Roles</legend>' + inp('rolPor', 'Prepara') + inp('rolReviso', 'Revisa') + inp('rolAprobo', 'Aprueba') + inp('rolCliente', 'En el cliente') + '</fieldset>' +
-      '<fieldset><legend>Revisiones y referencias</legend>' + area('revs', 'Revisiones (rev ; descripción ; fecha)', null, 2) + area('cambios', 'Control de cambios (rev ; fecha ; página ; descripción ; responsable)', '', 2) + area('refs', 'Referencias adicionales (código ; rev ; nombre)', 'Los P&ID cargados ya se incluyen', 3) + '</fieldset>';
+      '<fieldset><legend>Revisiones y referencias</legend>' + area('revs', 'Revisiones (rev ; descripción ; fecha)', null, 2) + area('refs', 'Referencias adicionales (código ; rev ; nombre)', 'Los P&ID cargados ya se incluyen', 3) + '</fieldset>';
   }
   var editando = false;
   function pintarPrev() {

@@ -326,6 +326,8 @@
     var r = []; filas.forEach(function (f, i) { if (K.unir.length && i && !f.reserva && filas[i - 1].tagInst === f.tagInst && !filas[i - 1].reserva) r[r.length - 1][1] = i; else r.push([i, i]); }); return r;
   }
 
+  // Primera página, igual en pantalla y en Word
+  function portadaDoc(d) { return { tipo: d.tipoDoc, titulo: d.titulo, id: window.REPortada.id(d), revs: d.revsF, firmas: d.control }; }
   // ── Datos del documento ──
   function datosDoc() {
     var e = E(), d = e[K.clave] = e[K.clave] || {}, pr = P.activo();
@@ -338,6 +340,7 @@
       control: [['Preparado por:', pr.por, d.rolPor || 'Ingeniero de Proyecto', pr.porFecha], ['Revisado por:', pr.reviso, d.rolReviso || 'Jefe de Disciplina', pr.revisoFecha], ['Aprobado por:', pr.aprobo, d.rolAprobo || 'Jefe de Proyecto', pr.aproboFecha],
         ['Revisado ' + (pr.cliente || 'cliente') + ':', pr.revisoCliente, d.rolCliente || '', ''], ['Aprobado ' + (pr.cliente || 'cliente') + ':', pr.aproboCliente, d.rolCliente || '', '']],
       revs: (d.revs || e.revs || []).map(function (r) { return [r.rev || '', r.desc || '', r.fecha || '']; }),
+      revsF: (d.revs || e.revs || []).map(function (r) { return [r.rev || '', r.fecha || '', r.desc || '', r.por || '', r.reviso || '', r.aprobo || '']; }),
       cambios: String(d.cambios || '').split(/\r?\n/).filter(Boolean).map(function (l) { var c = l.split(/\s*;\s*/); while (c.length < 5) c.push(''); return c.slice(0, 5); }),
       refs: referencias()
     };
@@ -363,11 +366,7 @@
   function htmlDoc() {
     var d = datosDoc(), G = K.grupos(), COLS = K.cols, pie = '<p style="margin-top:8mm;font-size:8pt;color:#000000;border-top:1px solid #000000;padding-top:2mm">' + esc(d.codigo + (d.rev !== '' ? ' R' + d.rev : '')) + '</p>';
     var h = [];
-    h.push('<div class="pg v">' + cabPagina() + '<div class="tit">' + esc(up(d.empresa)) + '</div>' +
-      '<table class="datos"><tr><td>TIPO DOCUMENTO</td><td>: ' + esc(d.tipoDoc) + ' &nbsp;&nbsp; ' + esc(d.titulo) + '</td></tr><tr><td>TÍTULO PROYECTO</td><td>: ' + esc(d.proyecto) + '</td></tr><tr><td>CLIENTE</td><td>: ' + esc(d.cliente) + '</td></tr><tr><td>ID</td><td>: ' + esc(d.id) + '</td></tr><tr><td>CÓDIGO</td><td>: <b>' + esc(d.codigo) + '</b> &nbsp;&nbsp; <b>FECHA DOCUMENTO:</b> ' + esc(d.fecha) + '</td></tr></table>' +
-      '<div style="height:28mm"></div>' + tablaHtml(d.control.map(function (r) { return [r[0], r[1] || '', r[2] || '', '', r[3] || '']; }), ['Control', 'Nombre', 'Rol', 'Firma', 'Fecha']) + '<br>' +
-      tablaHtml(d.revs, ['Revisión', 'Descripción', 'Fecha']) + '<br>' +
-      tablaHtml(d.cambios.length ? d.cambios : [['', '', '', '', ''], ['', '', '', '', ''], ['', '', '', '', '']], ['Revisión', 'Fecha', 'Página', 'Descripción del cambio', 'Responsable']) + pie + '</div>');
+    h.push('<div class="pg v">' + cabPagina() + window.REPortada.html(portadaDoc(d)) + pie + '</div>');   // primera página: identificación, un solo cuadro de revisiones y firmas
     h.push('<div class="pg v">' + cabPagina() + '<div class="tit" style="font-size:12pt">' + esc(up(d.proyecto)) + '<br>' + esc(d.titulo) + '<br>' + esc(d.codigo) + '</div>' +
       '<h3>Tabla de contenido</h3><p>1 &nbsp; INTRODUCCIÓN<br>2 &nbsp; ALCANCE<br>3 &nbsp; ANTECEDENTES Y REFERENCIAS<br>ANEXO A: ' + esc(d.anexoA) + (d.anexoB ? '<br>ANEXO B: ' + esc(d.anexoB) : '') + '</p>' +
       '<h2>1 &nbsp; INTRODUCCIÓN</h2>' + parrafos(d.intro) + '<h2>2 &nbsp; ALCANCE</h2>' + parrafos(d.alcance) +
@@ -457,13 +456,8 @@
     return cargarLogo().then(function (logo) { K = k0;
       var d = datosDoc(), G = K.grupos(), COLS = K.cols, B = [];
       B.push(logo ? { p: '', img: 70, c: true } : { p: 'ReyEngi', b: true, c: true, sz: 32, color: TINTA });
-      B.push({ p: up(d.empresa), b: true, c: true, sz: 28, color: TINTA });
-      B.push({ tabla: { anchos: [45, 125], filas: [['TIPO DOCUMENTO', d.tipoDoc + '   ' + d.titulo], ['TÍTULO PROYECTO', d.proyecto], ['CLIENTE', d.cliente], ['ID', d.id], ['CÓDIGO', d.codigo + '      FECHA DOCUMENTO: ' + d.fecha]].map(function (r) { return [{ t: r[0], b: true, fill: SUB, color: TINTA }, r[1]]; }) } });
-      B.push({ p: '' });
-      B.push({ tabla: { cab: 1, anchos: [42, 30, 42, 30, 26], filas: [['Control', 'Nombre', 'Rol', 'Firma', 'Fecha']].concat(d.control.map(function (r) { return [{ t: r[0], b: true }, { t: r[1] || '', c: true }, r[2] || '', '', { t: r[3] || '', c: true }]; })) } });
-      B.push({ tabla: { cab: 1, anchos: [25, 110, 35], filas: [['Revisión', 'Descripción', 'Fecha']].concat((d.revs.length ? d.revs : [['', '', '']]).map(function (r) { return [{ t: r[0], c: true }, r[1], { t: r[2], c: true }]; })) } });
-      B.push({ p: 'CONTROL DE CAMBIOS', b: true, color: TINTA });
-      B.push({ tabla: { cab: 1, anchos: [22, 25, 18, 75, 30], filas: [['Revisión', 'Fecha', 'Página', 'Descripción del cambio', 'Responsable']].concat(d.cambios.length ? d.cambios : [['', '', '', '', ''], ['', '', '', '', '']]) } });
+      B.push({ p: marcaDoc(), c: true, sz: 16, color: TINTA });
+      B = B.concat(window.REPortada.word(portadaDoc(d)));
       B.push({ salto: true }, { indice: true }, { p: 'Lista de anexos', b: true, color: TINTA }, { p: 'ANEXO A: ' + d.anexoA }, d.anexoB ? { p: 'ANEXO B: ' + d.anexoB } : { p: '' }, { salto: true });
       B.push({ h: 1, num: '1', t: 'Introducción' }); String(d.intro).split(/\n\s*\n/).forEach(function (p) { B.push({ p: p }); });
       B.push({ h: 1, num: '2', t: 'Alcance' }); String(d.alcance).split(/\n\s*\n/).forEach(function (p) { B.push({ p: p }); });
@@ -511,7 +505,7 @@
       { g: 'Identificación', c: [['codigo', 'Código del documento', function () { return K.codigo(); }], ['fecha', 'Fecha del documento', function () { return P.activo().porFecha || hoy(); }],
         ['tipoDoc', 'Tipo de documento', function () { return K.tipoDoc || 'LISTA DE EQUIPOS'; }], ['titulo', 'Título', function () { return K.titulo; }], ['id', 'ID / contrato del cliente', function () { return P.activo().idCliente; }]] },
       { g: 'Firmas (roles)', c: [['rolPor', 'Rol de quien prepara', function () { return 'Ingeniero de Proyecto'; }], ['rolReviso', 'Rol de quien revisa', function () { return 'Jefe de Disciplina'; }], ['rolAprobo', 'Rol de quien aprueba', function () { return 'Jefe de Proyecto'; }], ['rolCliente', 'Rol en el cliente', function () { return 'Jefe de Proyecto'; }]] },
-      { g: 'Contenido', c: [['intro', 'Introducción', null, 'a'], ['alcance', 'Alcance', null, 'a'], ['refs', 'Referencias adicionales (código ; rev ; nombre, una por línea)', function () { return ''; }, 'a'], ['cambios', 'Control de cambios (rev ; fecha ; página ; descripción ; responsable)', function () { return ''; }, 'a'],
+      { g: 'Contenido', c: [['intro', 'Introducción', null, 'a'], ['alcance', 'Alcance', null, 'a'], ['refs', 'Referencias adicionales (código ; rev ; nombre, una por línea)', function () { return ''; }, 'a'],
         ['anexoA', 'Título del Anexo A', function () { return K.anexo; }], ['anexoB', 'Anexo B (opcional)', function () { return ''; }]] }
     ];
   }
