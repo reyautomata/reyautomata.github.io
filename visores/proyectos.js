@@ -267,6 +267,108 @@
     return ('0' + d.getDate()).slice(-2) + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + d.getFullYear();
   }
 
+  // ── Formato de los documentos ───────────────────────────────────────────────
+  // Todos los documentos (hojas de datos, especificaciones, listados, requisiciones) usan papel blanco y letra negra,
+  // en pantalla y en Word y Excel, sin depender del tema claro u oscuro de la suite. Encabezados en gris claro.
+  window.RE_FORMATO = { tinta: '000000', borde: '000000', cab: 'E6E6E6', sub: 'F2F2F2' };
+
+  // ── Logo de los documentos ──────────────────────────────────────────────────
+  // Por defecto, el de ReyEngi. Se puede cargar uno propio (queda en la lista de logos precargados de este equipo)
+  // y elegirlo por proyecto; el elegido se guarda dentro del proyecto, así viaja al exportarlo.
+  var AQUI_JS = (document.currentScript && document.currentScript.src) || '', LOGO_DEF = '../../img/logo-reyengi.png';
+  try { if (AQUI_JS) LOGO_DEF = new URL('../img/logo-reyengi.png', AQUI_JS).href; } catch (e) {}
+  var K_LOGOS = 'reyengi-logos', MARCA_DEF = 'ReyEngi · Automatización y Control Industrial';
+  function logos() { try { var l = JSON.parse(localStorage.getItem(K_LOGOS) || '[]'); return Array.isArray(l) ? l.filter(function (x) { return x && x.d; }) : []; } catch (e) { return []; } }
+  function ponerLogos(l) { try { localStorage.setItem(K_LOGOS, JSON.stringify(l)); return true; } catch (e) { return false; } }
+  function logoActual() { var l = leer('logo', null); return l && typeof l.d === 'string' && l.d.indexOf('data:image/') === 0 ? l : null; }
+  function logoUrl(def) { var l = logoActual(); return l ? l.d : (def || LOGO_DEF); }
+  function logoAlt() { var l = logoActual(); return l ? (l.n || 'Logo') : 'ReyEngi'; }
+  // Texto que acompaña al logo: con logo propio, la empresa de ingeniería del proyecto; con el de ReyEngi, su lema
+  function logoMarca(def) { if (!logoActual()) return def || MARCA_DEF; var d = activo(); return d.contratista || ''; }
+  // Encaja una imagen de w × h en una caja de maxW × maxH sin deformarla
+  function logoCaja(w, h, maxW, maxH) { if (!(w > 0 && h > 0)) return [maxW, maxH]; var k = Math.min(maxW / w, maxH / h); return [Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))]; }
+  function logoUsar(l) { if (l && l.d) return escribir('logo', { n: l.n || 'Logo', d: l.d }); borrar('logo'); return true; }
+  // Cualquier imagen se pasa a PNG de tamaño moderado: Word y Excel la incrustan tal cual
+  function logoLeer(file) {
+    return new Promise(function (ok, no) {
+      if (!file || !/^image\//.test(file.type)) { no(new Error('El archivo no es una imagen.')); return; }
+      var fr = new FileReader();
+      fr.onerror = function () { no(new Error('No se pudo leer el archivo.')); };
+      fr.onload = function () {
+        var im = new Image();
+        im.onerror = function () { no(new Error('La imagen no se pudo abrir.')); };
+        im.onload = function () {
+          var w = im.naturalWidth || 600, h = im.naturalHeight || 200, tope = 800, d = '';
+          for (var i = 0; i < 4; i++) {
+            var k = Math.min(1, tope / w, tope * 0.45 / h), c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+            c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+            d = c.toDataURL('image/png'); if (d.length < 420000) break; tope = Math.round(tope * 0.7);
+          }
+          ok({ n: String(file.name || 'Logo').replace(/\.[a-z0-9]+$/i, '').slice(0, 40), d: d });
+        };
+        im.src = fr.result;
+      };
+      fr.readAsDataURL(file);
+    });
+  }
+  function escL(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function logoEstilo() {
+    if (document.getElementById('relg-estilo')) return; var st = document.createElement('style'); st.id = 'relg-estilo';
+    st.textContent = '[data-re-logo]{cursor:pointer}[data-re-logo]:hover{outline:2px dashed #EF5A05;outline-offset:2px}' +
+      '.relg{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.6);font:14px/1.4 "Segoe UI",system-ui,sans-serif}' +
+      '.relg-caja{width:min(640px,100%);max-height:calc(100vh - 32px);overflow:auto;background:#FFFFFF;color:#1A1A1A;border-radius:8px;border-top:4px solid #EF5A05;box-shadow:0 20px 60px rgba(0,0,0,.5);padding:16px 18px;color-scheme:light}' +
+      '.relg-caja header{display:flex;align-items:center;gap:8px;margin-bottom:6px}.relg-caja h2{flex:1;margin:0;font:600 17px "Segoe UI",system-ui,sans-serif;color:#1A1A1A}' +
+      '.relg-caja p{margin:0 0 12px;color:#444;font-size:13px}.relg-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}' +
+      '.relg-op{position:relative;display:flex;flex-direction:column;gap:6px;align-items:stretch;border:1.5px solid #C8C8C8;border-radius:8px;background:#FFFFFF;padding:8px;cursor:pointer;color:#1A1A1A;font:600 12.5px "Segoe UI",system-ui,sans-serif;text-align:center;min-height:0}' +
+      '.relg-op:hover{border-color:#EF5A05}.relg-op[aria-pressed="true"]{border-color:#EF5A05;box-shadow:0 0 0 2px #EF5A05}' +
+      '.relg-op .relg-im{height:64px;display:grid;place-items:center;background:#FFFFFF;border:1px solid #E6E6E6;border-radius:4px;padding:6px}.relg-op img{max-width:100%;max-height:50px;display:block}' +
+      '.relg-q{position:absolute;right:4px;top:4px;width:22px;height:22px;border-radius:11px;border:1px solid #C8C8C8;background:#FFFFFF;color:#444;font:600 12px/20px system-ui;text-align:center;cursor:pointer;padding:0;min-height:0}.relg-q:hover{border-color:#B3261E;color:#B3261E}' +
+      '.relg-pie{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}.relg-b{border:1.5px solid #C8C8C8;border-radius:6px;background:#FFFFFF;color:#1A1A1A;font:600 13px "Segoe UI",system-ui,sans-serif;padding:7px 14px;cursor:pointer;min-height:0}' +
+      '.relg-b.pri{background:#EF5A05;border-color:#EF5A05;color:#FFFFFF}.relg-b:hover{filter:brightness(.96)}.relg-nota{color:#555;font-size:12px;flex:1 1 200px}.relg-x{border:0;background:transparent;font-size:16px;cursor:pointer;color:#1A1A1A;padding:2px 8px;min-height:0}' +
+      '@media print{.relg{display:none!important}[data-re-logo]:hover{outline:0}}';
+    document.head.appendChild(st);
+  }
+  function logoElegir() {
+    logoEstilo(); var v = document.querySelector('.relg'); if (v) v.remove();
+    v = document.createElement('div'); v.className = 'relg'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', 'Logo de los documentos');
+    function pintar(aviso) {
+      var act = logoActual(), L = logos(), enLista = act && L.some(function (x) { return x.d === act.d; });
+      var op = function (i, n, d, on, quitar) { return '<div class="relg-op" role="button" tabindex="0" data-i="' + i + '" aria-pressed="' + (on ? 'true' : 'false') + '"><span class="relg-im"><img src="' + escL(d) + '" alt=""></span><span>' + escL(n) + '</span>' + (quitar ? '<button type="button" class="relg-q" data-q="' + i + '" title="Quitar de la lista de logos precargados" aria-label="Quitar ' + escL(n) + ' de la lista">✕</button>' : '') + '</div>'; };
+      v.innerHTML = '<div class="relg-caja"><header><h2>Logo de los documentos</h2><button type="button" class="relg-x" data-x aria-label="Cerrar">✕</button></header>' +
+        '<p>Aparece en las hojas de datos, especificaciones, listados y requisiciones del proyecto «' + escL(activo().nombre || '') + '», en pantalla, al imprimir y en los archivos Word y Excel.</p>' +
+        '<div class="relg-lista">' + op('def', 'ReyEngi (predeterminado)', LOGO_DEF, !act, false) + (act && !enLista ? op('pro', act.n || 'Logo del proyecto', act.d, true, false) : '') +
+        L.map(function (x, i) { return op(i, x.n || 'Logo ' + (i + 1), x.d, !!act && act.d === x.d, true); }).join('') + '</div>' +
+        '<div class="relg-pie"><button type="button" class="relg-b pri" data-c>Cargar logo…</button><input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/gif" hidden>' +
+        '<span class="relg-nota">' + escL(aviso || 'PNG, JPG o SVG. Los logos cargados quedan precargados en este equipo para elegirlos en cualquier proyecto.') + '</span></div></div>';
+    }
+    function elegido(l) { if (!logoUsar(l)) { pintar('No hubo espacio para guardar el logo en este proyecto.'); return; } v.remove(); location.reload(); }
+    pintar();
+    v.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t === v || t.closest('[data-x]')) { v.remove(); return; }
+      var q = t.closest('[data-q]'); if (q) { var L = logos(); L.splice(+q.dataset.q, 1); ponerLogos(L); pintar(); return; }
+      if (t.closest('[data-c]')) { v.querySelector('input[type=file]').click(); return; }
+      var o = t.closest('.relg-op'); if (!o) return;
+      if (o.dataset.i === 'def') elegido(null); else if (o.dataset.i === 'pro') v.remove(); else elegido(logos()[+o.dataset.i]);
+    });
+    v.addEventListener('keydown', function (e) { if (e.key === 'Escape') v.remove(); else if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('relg-op')) { e.preventDefault(); e.target.click(); } });
+    v.addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0]; if (!f) return;
+      logoLeer(f).then(function (l) {
+        var L = logos().filter(function (x) { return x.d !== l.d; }); L.push(l); if (L.length > 12) L = L.slice(-12);
+        if (!ponerLogos(L)) { pintar('No hubo espacio para guardar el logo en este equipo.'); return; }
+        elegido(l);
+      }).catch(function (err) { pintar(err.message); });
+    });
+    document.body.appendChild(v); var b = v.querySelector('[data-c]'); if (b) b.focus();
+  }
+  document.addEventListener('click', function (e) { var t = e.target; if (t && t.closest && t.closest('[data-re-logo]') && !t.closest('.relg')) { e.preventDefault(); logoElegir(); } });
+  if (document.head) logoEstilo(); else document.addEventListener('DOMContentLoaded', logoEstilo);
+  window.RELogo = { url: logoUrl, alt: logoAlt, marca: logoMarca, caja: logoCaja, actual: logoActual, lista: logos, usar: logoUsar, elegir: logoElegir, DEF: LOGO_DEF, MARCA: MARCA_DEF,
+    // atributos para la imagen del logo en un documento en pantalla: al hacer clic se elige otro
+    attr: function () { return ' data-re-logo title="Cambiar el logo de los documentos" alt="' + escL(logoAlt()) + '"'; } };
+
   window.REProyectos = {
     GRUPOS: GRUPOS, DEFECTO: DEFECTO,
     lista: lista, activoId: activoId, activo: activo, datos: datos, guardar: guardar,

@@ -9,7 +9,8 @@
   var HD = window.HD, XL = window.XLSX_RE;
   var TA = HD.TA;
   var CLAVE = 'reyengi-hd-v1:';
-  var LOGO = '../../img/logo-reyengi.png';
+  var LOGO = '../../img/logo-reyengi.png', MARCA = 'ReyEngi · Automatización y Control Industrial';
+  function logoUrl() { return window.RELogo ? window.RELogo.url() : LOGO; } function logoAttr() { return window.RELogo ? window.RELogo.attr() : ' alt="ReyEngi"'; } function marcaDoc() { return window.RELogo ? window.RELogo.marca(MARCA) : MARCA; }
 
   // ── Persistencia (localStorage, siempre con try/catch) ───────────────────────
   // Los datos viven en el proyecto activo (ver ../proyectos.js); sin ese módulo se usa la clave antigua
@@ -84,7 +85,7 @@
   function cabecera(g, p, pr) {
     var doc = numeroDoc(p, pr);
     g.c(0, 0, '', 'logo', { cs: 6 });
-    g.c(0, 6, 'ReyEngi · Automatización y Control Industrial', 'marca', { cs: 6 });
+    g.c(0, 6, marcaDoc(), 'marca', { cs: 6 });
     g.altos[0] = 30;
     g.c(1, 0, 'PROYECTO', 'lbl', { cs: 3 }); g.c(1, 3, pr.proyecto, 'vcab', { cs: 3 }); g.c(1, 6, 'HOJA DE DATOS', 'lbl c', { cs: 6 });
     g.c(2, 0, 'CLIENTE', 'lbl', { cs: 3 }); g.c(2, 3, pr.cliente, 'vcab', { cs: 3 });
@@ -240,7 +241,7 @@
     g.anchos = cols;
     // Cabecera compacta
     var mitad = Math.max(2, Math.floor(N * 0.55));
-    g.c(0, 0, '', 'logo', { cs: mitad }); g.c(0, mitad, 'ReyEngi · Automatización y Control Industrial', 'marca', { cs: N - mitad });
+    g.c(0, 0, '', 'logo', { cs: mitad }); g.c(0, mitad, marcaDoc(), 'marca', { cs: N - mitad });
     g.altos[0] = 30;
     g.c(1, 0, 'PROYECTO', 'lbl'); g.c(1, 1, pr.proyecto, 'vcab', { cs: mitad - 1 }); g.c(1, mitad, 'TABLA DE APLICACIÓN', 'lbl c', { cs: N - mitad });
     g.c(2, 0, 'CLIENTE', 'lbl'); g.c(2, 1, pr.cliente, 'vcab', { cs: mitad - 1 }); g.c(2, mitad, p.hoja, 'tit', { cs: N - mitad, rs: 3 });
@@ -301,7 +302,7 @@
         // Etiqueta vertical de sección: se achica si la sección tiene pocas filas, para no estirarlas
         var fs = '';
         if (c.cls === 'sec') { var nec = String(c.v).length * 1.35 + 2, disp = c.rs * 4.3; if (nec > disp) fs = ' style="font-size:' + Math.max(3.5, 6.4 * disp / nec).toFixed(1) + 'pt"'; }
-        var v = c.cls === 'logo' ? '<img src="' + LOGO + '" alt="ReyEngi">' : (c.cls === 'sec' ? '<span' + fs + '>' + escHtml(c.v) + '</span>' : escHtml(c.v));
+        var v = c.cls === 'logo' ? '<img src="' + logoUrl() + '"' + logoAttr() + '>' : (c.cls === 'sec' ? '<span' + fs + '>' + escHtml(c.v) + '</span>' : escHtml(c.v));
         h.push('<td' + attrs + '>' + v + '</td>');
       });
       h.push('</tr>');
@@ -375,25 +376,26 @@
   }
 
   // ── Excel ─────────────────────────────────────────────────────────────────────────
-  var NAVY = '022A55', NARANJA = 'EF5A05', CLARO = 'DCE3EB', ITEM = '2E4A6B';
+  // Formato de documento: papel blanco, letra negra y encabezados en gris claro (window.RE_FORMATO)
+  var FM = window.RE_FORMATO || { tinta: '000000', cab: 'E6E6E6', sub: 'F2F2F2' }, TINTA = FM.tinta, CAB = FM.cab, SUB = FM.sub;
   function estiloXl(cls) {
     var k = cls.split(' ');
     var has = function (x) { return k.indexOf(x) >= 0; };
     var e;
     switch (k[0]) {
       case 'logo': e = { borde: 'none' }; break;
-      case 'marca': e = { borde: 'none', h: 'right', v: 'bottom', color: '5A6573', sz: 8, i: true }; break;
-      case 'lbl': e = { b: true, fill: NAVY, color: 'FFFFFF', sz: 8 }; break;
-      case 'lbl2': e = { b: true, fill: CLARO, color: NAVY, sz: 8 }; break;
-      case 'vcab': e = { sz: 8, color: '1F2A36' }; break;
-      case 'tit': e = { b: true, sz: 11, h: 'center', color: NAVY }; break;
-      case 'th': e = { b: true, fill: NAVY, color: 'FFFFFF', h: 'center', sz: 8 }; break;
-      case 'sub': e = { b: true, fill: CLARO, color: NAVY, h: 'center', sz: 8 }; break;
-      case 'sec': e = { b: true, fill: CLARO, color: NAVY, h: 'center', rot: 90, sz: 7 }; break;
-      case 'n': e = { b: true, fill: ITEM, color: 'FFFFFF', h: 'center', sz: 8 }; break;
+      case 'marca': e = { borde: 'none', h: 'right', v: 'bottom', color: TINTA, sz: 8, i: true }; break;
+      case 'lbl': e = { b: true, fill: CAB, color: TINTA, sz: 8 }; break;
+      case 'lbl2': e = { b: true, fill: SUB, color: TINTA, sz: 8 }; break;
+      case 'vcab': e = { sz: 8, color: TINTA }; break;
+      case 'tit': e = { b: true, sz: 11, h: 'center', color: TINTA }; break;
+      case 'th': e = { b: true, fill: CAB, color: TINTA, h: 'center', sz: 8 }; break;
+      case 'sub': e = { b: true, fill: SUB, color: TINTA, h: 'center', sz: 8 }; break;
+      case 'sec': e = { b: true, fill: SUB, color: TINTA, h: 'center', rot: 90, sz: 7 }; break;
+      case 'n': e = { b: true, fill: SUB, color: TINTA, h: 'center', sz: 8 }; break;
       case 'd': e = { sz: 8.5 }; break;
       case 'u': e = { sz: 8, h: 'center' }; break;
-      case 'mh': e = { b: true, sz: 7.5, h: 'center', fill: 'F1F4F7' }; break;
+      case 'mh': e = { b: true, sz: 7.5, h: 'center', fill: SUB }; break;
       case 'e': e = { sz: 8.5, h: 'center', i: has('ta') }; break;
       case 'p': e = { sz: 8.5, h: has('izq') ? 'left' : 'center', b: has('tag') }; break;
       case 'nota': e = { sz: 8.5 }; break;
@@ -428,7 +430,7 @@
       var nl = Math.ceil(lineas[r] || 1);
       hoja.alto(r, nl > 1 ? 11 * nl + 3 : 14);
     }
-    if (logo) hoja.imagen(logo, 0, 0, 125, 35, 4, 3);
+    if (logo) { var dvL = new DataView(logo.buffer, logo.byteOffset, logo.byteLength), cjL = window.RELogo ? window.RELogo.caja(dvL.getUint32(16), dvL.getUint32(20), 150, 35) : [125, 35]; hoja.imagen(logo, 0, 0, cjL[0], cjL[1], 4, 3); }   // sin deformar el logo cargado
     hoja.filasTitulo(0, g.filasCab - 1);
   }
 
@@ -447,10 +449,10 @@
     var pr = proyecto();
     var h = libro.hoja('Índice', { orientacion: 'portrait' });
     h.cols([22, 7, 44, 24, 30]);
-    h.combinar(0, 0, 0, 4, 'HOJAS DE DATOS DE INSTRUMENTOS · ' + pr.proyecto, { b: true, sz: 12, color: NAVY, borde: 'none' });
+    h.combinar(0, 0, 0, 4, 'HOJAS DE DATOS DE INSTRUMENTOS · ' + pr.proyecto, { b: true, sz: 12, color: TINTA, borde: 'none' });
     h.alto(0, 26);
-    h.combinar(1, 0, 1, 4, pr.cliente + ' · ' + pr.ubicacion + ' · Rev. ' + pr.rev, { sz: 9, color: '5A6573', borde: 'none' });
-    ['DOC. N°', 'TAG', 'INSTRUMENTO', 'VISOR 3D', 'TAGS EN TABLA'].forEach(function (t, i) { h.celda(3, i, t, { b: true, fill: NAVY, color: 'FFFFFF', h: 'center', sz: 8 }); });
+    h.combinar(1, 0, 1, 4, pr.cliente + ' · ' + pr.ubicacion + ' · Rev. ' + pr.rev, { sz: 9, color: TINTA, borde: 'none' });
+    ['DOC. N°', 'TAG', 'INSTRUMENTO', 'VISOR 3D', 'TAGS EN TABLA'].forEach(function (t, i) { h.celda(3, i, t, { b: true, fill: CAB, color: TINTA, h: 'center', sz: 8 }); });
     lista.forEach(function (p, i) {
       var dat = datosHoja(p.id);
       var r = 4 + i;
@@ -458,13 +460,13 @@
       h.celda(r, 0, numeroDoc(p, pr), { sz: 9 });
       h.celda(r, 1, p.tag, { sz: 9, h: 'center', b: true });
       h.celda(r, 2, p.hoja, { sz: 9 });
-      h.celda(r, 3, (p.visores || []).join(', '), { sz: 8, color: '5A6573' });
+      h.celda(r, 3, (p.visores || []).join(', '), { sz: 8, color: TINTA });
       h.celda(r, 4, filasAplicacion(p, dat).map(function (f) { return f[0]; }).filter(Boolean).join(', '), { sz: 8 });
     });
   }
 
   function cargarLogo() {
-    return fetch(LOGO).then(function (r) { return r.ok ? r.arrayBuffer() : null; })
+    return fetch(logoUrl()).then(function (r) { return r.ok ? r.arrayBuffer() : null; })
       .then(function (b) { return b ? new Uint8Array(b) : null; })
       .catch(function () { return null; });
   }

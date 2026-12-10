@@ -12,7 +12,8 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var up = function (s) { return String(s == null ? '' : s).toUpperCase(); };
   var uid = function () { return 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); };
-  var LOGO = window.PID_LOGO || '../../img/logo-reyengi.png', AZUL = '022A55', CLARO = 'DCE3EB', NA = 'N.A.';
+  var LOGO = window.PID_LOGO || '../../img/logo-reyengi.png', FMT = (window.RE_FORMATO || { tinta: '000000', cab: 'E6E6E6', sub: 'F2F2F2' }), TINTA = FMT.tinta, CAB = FMT.cab, SUB = FMT.sub, NA = 'N.A.';
+  var MARCA = 'ReyEngi · Automatización y Control Industrial'; function logoUrl() { return window.RELogo ? window.RELogo.url() : LOGO; } function logoAttr() { return window.RELogo ? window.RELogo.attr() : ' alt="ReyEngi"'; } function marcaDoc() { return window.RELogo ? window.RELogo.marca(MARCA) : MARCA; }
   function hoyCL() { return P.hoy ? P.hoy() : new Date().toLocaleDateString('es-CL'); }
 
   // Columnas del Anexo A: [clave, título, grupo, ancho Excel, ancho mm Word] (mismo formato que el listado de la Suite)
@@ -133,7 +134,7 @@
   // ed = true: celdas con contenteditable y data-e (c: campo del documento, p: dato del proyecto, t: texto largo, f: celda del Anexo A)
   var ED;
   function ce(clave, v, cls) { v = v == null ? '' : v; return ED ? '<span class="ce' + (cls ? ' ' + cls : '') + '" contenteditable="plaintext-only" spellcheck="false" data-e="' + esc(clave) + '">' + esc(v) + '</span>' : esc(v); }
-  function cabPagina() { return '<div class="cab"><img class="logo" src="' + LOGO + '" alt="ReyEngi"><span>ReyEngi · Automatización y Control Industrial</span></div>'; }
+  function cabPagina() { return '<div class="cab"><img class="logo" src="' + logoUrl() + '"' + logoAttr() + '><span>' + esc(marcaDoc()) + '</span></div>'; }
   function tabla(f, cab) { return '<table>' + (cab ? '<tr>' + cab.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr>' : '') + f.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + (c && c.h != null ? c.h : esc(c == null ? '' : c).replace(/\n/g, '<br>')) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>'; }
   function parrafos(k, t) {
     if (ED) return '<div class="ce bloque" contenteditable="plaintext-only" spellcheck="true" data-e="t:' + k + '">' + esc(t) + '</div>';
@@ -171,8 +172,8 @@
   }
   function encabezadoAnexo(d) {
     var p = pr();
-    return '<table class="encio" style="margin-bottom:3mm"><tr><td rowspan="5" style="width:48mm;border:0"><img class="logo" src="' + LOGO + '" alt="ReyEngi"></td>' +
-      '<td class="lb" style="width:28mm;text-align:left">PROYECTO</td><td colspan="3">' + esc(d.proyecto) + '</td><td rowspan="5" style="text-align:center;font-weight:700;color:#022A55;font-size:10pt">' + esc(d.titulo) + '<br><span style="font-size:8pt">ANEXO A · ' + esc(d.anexoA) + '</span></td>' +
+    return '<table class="encio" style="margin-bottom:3mm"><tr><td rowspan="5" style="width:48mm;border:0"><img class="logo" src="' + logoUrl() + '"' + logoAttr() + '></td>' +
+      '<td class="lb" style="width:28mm;text-align:left">PROYECTO</td><td colspan="3">' + esc(d.proyecto) + '</td><td rowspan="5" style="text-align:center;font-weight:700;color:#000000;font-size:10pt">' + esc(d.titulo) + '<br><span style="font-size:8pt">ANEXO A · ' + esc(d.anexoA) + '</span></td>' +
       '<td class="lb">REG</td><td class="lb">ING</td><td class="lb">FECHA</td></tr>' +
       '<tr><td class="lb" style="text-align:left">CLIENTE</td><td colspan="3">' + esc(d.cliente) + '</td><td class="cl">POR</td><td>' + esc(p.por || '') + '</td><td>' + esc(p.porFecha || '') + '</td></tr>' +
       '<tr><td class="lb" style="text-align:left">INGENIERÍA</td><td colspan="3">' + esc(d.empresa) + '</td><td class="cl">REVISA</td><td>' + esc(p.reviso || '') + '</td><td>' + esc(p.revisoFecha || '') + '</td></tr>' +
@@ -188,7 +189,7 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
   }
   function cargarLogo() {
-    return fetch(LOGO).then(function (r) { return r.ok ? r.arrayBuffer() : null; }).then(function (b) { if (!b) return null; var dv = new DataView(b); return { bytes: new Uint8Array(b), w: dv.getUint32(16), h: dv.getUint32(20) }; }).catch(function () { return null; });
+    return fetch(logoUrl()).then(function (r) { return r.ok ? r.arrayBuffer() : null; }).then(function (b) { if (!b) return null; var dv = new DataView(b); return { bytes: new Uint8Array(b), w: dv.getUint32(16), h: dv.getUint32(20) }; }).catch(function () { return null; });
   }
   function lineasDe(f) { return COLS.reduce(function (mx, c) { return Math.max(mx, String(f[c[0]] == null ? '' : f[c[0]]).split('\n').length); }, 1); }
   function excel() {
@@ -198,17 +199,17 @@
       lb.titulo = d.titulo; lb.autor = d.empresa;
       var h = lb.hoja('ANEXO A', { orientacion: 'landscape', pie: d.codigo + (d.rev !== '' ? ' R' + d.rev : '') });
       h.cols(COLS.map(function (c) { return c[3]; }));
-      var L = { b: true, fill: AZUL, color: 'FFFFFF', sz: 8 }, V = { sz: 8 }, C = { b: true, fill: CLARO, color: AZUL, sz: 8, h: 'center' };
+      var L = { b: true, fill: CAB, color: TINTA, sz: 8 }, V = { sz: 8 }, C = { b: true, fill: SUB, color: TINTA, sz: 8, h: 'center' };
       h.combinar(0, 0, 1, 2, '', { borde: 'none' }); h.alto(0, 22); h.alto(1, 22);
-      h.combinar(0, 3, 1, N - 1, 'ReyEngi · Automatización y Control Industrial', { borde: 'none', i: true, sz: 9, color: '5A6573', h: 'right' });
-      if (logo) h.imagen(logo.bytes, 0, 0, 170, 48, 4, 4);
+      h.combinar(0, 3, 1, N - 1, marcaDoc(), { borde: 'none', i: true, sz: 9, color: TINTA, h: 'right' });
+      if (logo) { var cjL = window.RELogo ? window.RELogo.caja(logo.w, logo.h, 200, 48) : [170, 48]; h.imagen(logo.bytes, 0, 0, cjL[0], cjL[1], 4, 4); }
       // Datos del proyecto (columnas 0-3), título (4-7) y firmas (8-11)
       [['PROYECTO', d.proyecto], ['CLIENTE', d.cliente], ['INGENIERÍA', d.empresa], ['DOC. N°', d.codigo], ['N° PROYECTO', d.numero]].forEach(function (r, i) {
         h.combinar(2 + i, 0, 2 + i, 1, r[0], L);
         if (i === 3) { h.celda(5, 2, r[1], V); h.celda(5, 3, 'REV. ' + d.rev, Object.assign({ h: 'center' }, V)); }
         else h.combinar(2 + i, 2, 2 + i, 3, r[1], V);
       });
-      h.combinar(2, 4, 6, 7, d.titulo + '\nANEXO A · ' + d.anexoA, { b: true, sz: 12, color: AZUL, h: 'center', wrap: true });
+      h.combinar(2, 4, 6, 7, d.titulo + '\nANEXO A · ' + d.anexoA, { b: true, sz: 12, color: TINTA, h: 'center', wrap: true });
       h.celda(2, 8, 'REG', L); h.celda(2, 9, 'ING', L); h.combinar(2, 10, 2, 11, 'FECHA', L);
       [['POR', p.por, p.porFecha], ['REVISA', p.reviso, p.revisoFecha], ['APRUEBA', p.aprobo, p.aproboFecha], ['', '', '']].forEach(function (r, i) {
         h.celda(3 + i, 8, r[0], C); h.celda(3 + i, 9, r[1] || '', Object.assign({ h: 'center' }, V)); h.combinar(3 + i, 10, 3 + i, 11, r[2] || '', Object.assign({ h: 'center' }, V));
@@ -219,7 +220,7 @@
       h.alto(r0, 24); h.alto(r0 + 1, 34); h.filasTitulo(r0, r0 + 1);
       var r = r0 + 2;
       G.forEach(function (g) {
-        if (g.titulo) { h.combinar(r, 0, r, N - 1, g.titulo, { b: true, fill: CLARO, color: AZUL, sz: 8 }); r++; }
+        if (g.titulo) { h.combinar(r, 0, r, N - 1, g.titulo, { b: true, fill: SUB, color: TINTA, sz: 8 }); r++; }
         g.filas.forEach(function (f) {
           COLS.forEach(function (c, ci) { h.celda(r, ci, f[c[0]] == null ? '' : f[c[0]], { sz: 8, h: IZQ.indexOf(c[0]) >= 0 ? 'left' : 'center', v: 'center', wrap: true }); });
           h.alto(r, Math.max(24, 4 + 11 * lineasDe(f))); r++;
@@ -233,21 +234,21 @@
     if (!window.DOCX) return Promise.resolve();
     return cargarLogo().then(function (logo) {
       var d = datosDoc(), G = grupos(), B = [];
-      B.push(logo ? { p: '', img: 70, c: true } : { p: 'ReyEngi', b: true, c: true, sz: 32, color: AZUL });
-      B.push({ p: up(d.empresa), b: true, c: true, sz: 28, color: AZUL });
-      B.push({ tabla: { anchos: [45, 125], filas: [['TIPO DOCUMENTO', d.tipoDoc + '   ' + d.titulo], ['TÍTULO PROYECTO', d.proyecto], ['CLIENTE', d.cliente], ['ID', d.id], ['CÓDIGO', d.codigo + '      FECHA DOCUMENTO: ' + d.fecha]].map(function (r) { return [{ t: r[0], b: true, fill: CLARO, color: AZUL }, r[1]]; }) } });
+      B.push(logo ? { p: '', img: 70, c: true } : { p: 'ReyEngi', b: true, c: true, sz: 32, color: TINTA });
+      B.push({ p: up(d.empresa), b: true, c: true, sz: 28, color: TINTA });
+      B.push({ tabla: { anchos: [45, 125], filas: [['TIPO DOCUMENTO', d.tipoDoc + '   ' + d.titulo], ['TÍTULO PROYECTO', d.proyecto], ['CLIENTE', d.cliente], ['ID', d.id], ['CÓDIGO', d.codigo + '      FECHA DOCUMENTO: ' + d.fecha]].map(function (r) { return [{ t: r[0], b: true, fill: SUB, color: TINTA }, r[1]]; }) } });
       B.push({ p: '' });
       B.push({ tabla: { cab: 1, anchos: [42, 30, 42, 30, 26], filas: [['Control', 'Nombre', 'Rol', 'Firma', 'Fecha']].concat(d.control.map(function (r) { return [{ t: r[0], b: true }, { t: r[1] || '', c: true }, r[2] || '', '', { t: r[3] || '', c: true }]; })) } });
       B.push({ tabla: { cab: 1, anchos: [25, 110, 35], filas: [['Revisión', 'Descripción', 'Fecha']].concat((d.revs.length ? d.revs : [['', '', '']]).map(function (r) { return [{ t: r[0], c: true }, r[1], { t: r[2], c: true }]; })) } });
-      B.push({ p: 'CONTROL DE CAMBIOS', b: true, color: AZUL });
+      B.push({ p: 'CONTROL DE CAMBIOS', b: true, color: TINTA });
       B.push({ tabla: { cab: 1, anchos: [22, 25, 18, 75, 30], filas: [['Revisión', 'Fecha', 'Página', 'Descripción del cambio', 'Responsable']].concat(d.cambios.length ? d.cambios : [['', '', '', '', ''], ['', '', '', '', '']]) } });
-      B.push({ salto: true }, { indice: true }, { p: 'Lista de anexos', b: true, color: AZUL }, { p: 'ANEXO A: ' + d.anexoA }, { salto: true });
+      B.push({ salto: true }, { indice: true }, { p: 'Lista de anexos', b: true, color: TINTA }, { p: 'ANEXO A: ' + d.anexoA }, { salto: true });
       B.push({ h: 1, num: '1', t: 'Introducción' }); String(d.intro).split(/\n\s*\n/).forEach(function (p) { B.push({ p: p }); });
       B.push({ h: 1, num: '2', t: 'Alcance' }); String(d.alcance).split(/\n\s*\n/).forEach(function (p) { B.push({ p: p }); });
       B.push({ h: 1, num: '3', t: 'Antecedentes y referencias' }, { p: 'Son complementarios a este listado los documentos y planos indicados a continuación.' });
       B.push({ p: 'Tabla 3.1: Antecedentes y referencias.', c: true, sz: 18 });
       B.push({ tabla: { cab: 1, anchos: [55, 15, 100], filas: [['CÓDIGO DOCUMENTO', 'REV', 'NOMBRE DOCUMENTO']].concat((d.refs.length ? d.refs : [['', '', '']]).map(function (r) { return [r[0], { t: r[1], c: true }, r[2]]; })) } });
-      B.push({ salto: true }, { p: '' }, { p: '' }, { p: '' }, { p: 'Anexo A', b: true, c: true, sz: 40, color: AZUL }, { p: d.anexoA, b: true, c: true, sz: 28, color: AZUL });
+      B.push({ salto: true }, { p: '' }, { p: '' }, { p: '' }, { p: 'Anexo A', b: true, c: true, sz: 40, color: TINTA }, { p: d.anexoA, b: true, c: true, sz: 28, color: TINTA });
       B.push({ seccion: { papel: 'A3', orient: 'h' } });
       var anchos = COLS.map(function (c) { return c[4]; }), suma = anchos.reduce(function (s, w) { return s + w; }, 0); anchos = anchos.map(function (w) { return w * 378 / suma; });
       var cab = cabecera(), f1 = [], f2 = [];
@@ -255,10 +256,10 @@
       cab[1].forEach(function (c) { if (c.cont) f2.push({ t: '', vm: 'cont', sz: 12 }); else f2.push({ t: c.t, sz: 12 }); });
       var T = [f1, f2];
       G.forEach(function (g) {
-        if (g.titulo) T.push([{ t: g.titulo, cs: COLS.length, b: true, fill: CLARO, color: AZUL, sz: 13 }]);
+        if (g.titulo) T.push([{ t: g.titulo, cs: COLS.length, b: true, fill: SUB, color: TINTA, sz: 13 }]);
         g.filas.forEach(function (f) { T.push(COLS.map(function (c) { return { t: f[c[0]] == null ? '' : String(f[c[0]]), sz: 12, c: IZQ.indexOf(c[0]) < 0 }; })); });
       });
-      B.push({ p: (d.titulo + ' · ANEXO A · ' + d.anexoA).toUpperCase(), b: true, c: true, color: AZUL });
+      B.push({ p: (d.titulo + ' · ANEXO A · ' + d.anexoA).toUpperCase(), b: true, c: true, color: TINTA });
       B.push({ tabla: { cab: 2, anchos: anchos, filas: T } });
       NOTAS.forEach(function (n, i) { B.push({ p: (i ? '' : 'NOTAS: ') + (i + 1) + '.- ' + n, sz: 16 }); });
       var bytes = window.DOCX.generar({
@@ -297,17 +298,17 @@
     '.lvista{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.lvista button{border:0;border-radius:0;min-height:30px;background:transparent}.lvista button[aria-pressed=true]{background:#1f3550;color:#fff;font-weight:700;box-shadow:inset 0 -3px 0 #E8A317}',
     '.laprob{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-left:4px solid #2A8C5E;border-radius:8px}.laprob p{margin:0;flex:1;min-width:240px;font-size:13px}',
     '.laprob .ok{color:#9BE3BD}.laprob a{color:var(--accent)}',
-    '.lprev .pg,#impDoc .pg{background:#fff;color:#17212C;box-shadow:0 6px 30px rgba(0,0,0,.45);padding:12mm 14mm;font:10pt/1.4 Arial,Helvetica,sans-serif;color-scheme:light;margin:0 auto}',
+    '.lprev .pg,#impDoc .pg{background:#FFFFFF;color:#000000;-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:0 6px 30px rgba(0,0,0,.45);padding:12mm 14mm;font:10pt/1.4 Arial,Helvetica,sans-serif;color-scheme:light;margin:0 auto}',
     '.pg.v{width:210mm;min-height:297mm;max-width:100%}.pg.h{width:100%;overflow-x:auto;padding:8mm !important}',
-    '.pg table{border-collapse:collapse;width:100%}.pg td,.pg th{border:.6pt solid #1F2A36;padding:1mm 1.4mm;vertical-align:middle}',
-    '.pg th,.pg td.lb{background:#022A55;color:#fff;font-weight:700;font-size:8pt;text-align:center}.pg td.cl{background:#DCE3EB;color:#022A55;font-weight:700}',
-    '.pg .logo{height:14mm}.pg .cab{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #9FB0C3;padding-bottom:3mm;margin-bottom:6mm}.pg .cab span{font-size:8pt;color:#5A6573;font-style:italic}',
-    '.pg h2{color:#022A55;font-size:13pt;margin:6mm 0 3mm}.pg h3{color:#022A55;font-size:11pt;margin:5mm 0 2mm;text-transform:uppercase}',
-    '.pg .tit{text-align:center;color:#022A55;font-size:15pt;font-weight:700;margin:8mm 0 6mm}.pg .datos td:first-child{font-weight:700;width:38mm;border:0}.pg .datos td{border:0;padding:.6mm 1mm}',
-    '.pg p{margin:0 0 3mm;text-align:justify}.pg .anexo{text-align:center;padding-top:90mm}.pg .anexo b{display:block;color:#022A55;font-size:18pt;margin-bottom:6mm}',
-    '.pg .piepg{margin-top:8mm;font-size:8pt;color:#5A6573;border-top:1px solid #9FB0C3;padding-top:2mm}',
+    '.pg table{border-collapse:collapse;width:100%}.pg td,.pg th{border:.6pt solid #000000;color:#000000;padding:1mm 1.4mm;vertical-align:middle}',
+    '.pg th,.pg td.lb{background:#E6E6E6;color:#000000;font-weight:700;font-size:8pt;text-align:center}.pg td.cl{background:#F2F2F2;color:#000000;font-weight:700}',
+    '.pg .logo{height:14mm;width:auto;max-width:60mm;object-fit:contain}.pg .cab{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #000000;padding-bottom:3mm;margin-bottom:6mm}.pg .cab span{font-size:8pt;color:#000000;font-style:italic}',
+    '.pg h2{color:#000000;font-size:13pt;margin:6mm 0 3mm}.pg h3{color:#000000;font-size:11pt;margin:5mm 0 2mm;text-transform:uppercase}',
+    '.pg .tit{text-align:center;color:#000000;font-size:15pt;font-weight:700;margin:8mm 0 6mm}.pg .datos td:first-child{font-weight:700;width:38mm;border:0}.pg .datos td{border:0;padding:.6mm 1mm}',
+    '.pg p{margin:0 0 3mm;text-align:justify}.pg .anexo{text-align:center;padding-top:90mm}.pg .anexo b{display:block;color:#000000;font-size:18pt;margin-bottom:6mm}',
+    '.pg .piepg{margin-top:8mm;font-size:8pt;color:#000000;border-top:1px solid #000000;padding-top:2mm}',
     'table.io2{font:6.6pt/1.2 Arial,Helvetica,sans-serif}table.io2 th{font-size:6.4pt;padding:.8mm}table.io2 td{padding:.6mm .9mm;text-align:center}table.io2 td.izq{text-align:left}',
-    'table.io2 tr.grp td{background:#DCE3EB;color:#022A55;font-weight:700;text-align:left;font-size:7pt}table.encio td{font-size:7.4pt;padding:.8mm 1.2mm}',
+    'table.io2 tr.grp td{background:#F2F2F2;color:#000000;font-weight:700;text-align:left;font-size:7pt}table.encio td{font-size:7.4pt;padding:.8mm 1.2mm}',
     '.lprev table.io2{font-size:7.6pt}.lprev table.io2 th{font-size:7pt}',
     '.ce{outline:none;border-radius:2px;min-width:1.2em;display:inline-block;cursor:text}.ce:hover{background:#FFF6D6;box-shadow:0 0 0 1px #E8C66B}.ce:focus{background:#FFF1BF;box-shadow:0 0 0 1.5px #EF5A05}',
     '.ce.vacio:empty::before,.ce.vacio:not(:focus)::after{content:""}.ce:empty::before{content:"\\2014";color:#B0B8C2}',

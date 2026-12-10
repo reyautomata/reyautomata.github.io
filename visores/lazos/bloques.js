@@ -238,7 +238,7 @@
   }
 
   // ── Interfaz ──
-  function ctx() { return { cfg: E().cfg, proyecto: P.activo(), logo: '../../img/logo-reyengi.png', revisiones: E().revs }; }
+  function ctx() { return { cfg: E().cfg, proyecto: P.activo(), logo: window.RELogo ? window.RELogo.url() : '../../img/logo-reyengi.png', revisiones: E().revs }; }
   function opcionesNodos(sel) { return '<option value="">—</option>' + datos().nodos.map(function (n) { return '<option value="' + n.id + '"' + (n.id === sel ? ' selected' : '') + '>' + esc(n.tag || '(sin tag)') + '</option>'; }).join(''); }
   function pintarNodos() {
     var b = datos();
@@ -301,12 +301,12 @@
   $('#bkPdf').addEventListener('click', function () { var hs = sinResalte(function () { return hojas(ctx()); }); $('#imp').innerHTML = hs.map(function (h) { return '<div class="hojaImp">' + D.svg(h) + '</div>'; }).join(''); setTimeout(function () { window.print(); }, 150); });
   $('#bkDxf').addEventListener('click', function () { var hs = sinResalte(function () { return hojas(ctx()); }); A.descargar(hs[0].plano.replace(/[\\/:*?"<>|]+/g, '-') + '.dxf', D.dxf(hs), 'application/dxf'); });
   $('#bkExcel').addEventListener('click', function () {
-    var X = window.XLSX_RE, b = datos(), lb = X.libro(), h = lb.hoja('EQUIPOS', { orientacion: 'landscape' }), AZ = '022A55';
+    var X = window.XLSX_RE, b = datos(), lb = X.libro(), h = lb.hoja('EQUIPOS', { orientacion: 'landscape' }), AZ = '000000';
     h.cols([6, 18, 44, 30, 22, 26]); h.celda(0, 0, up(b.titulo) + ' · ' + planoDe(b), { b: true, sz: 12 });
-    ['N°', 'TAG', 'DESCRIPCIÓN', 'TIPO', 'NIVEL', 'UBICACIÓN'].forEach(function (t, i) { h.celda(2, i, t, { b: true, fill: AZ, color: 'FFFFFF', h: 'center' }); });
+    ['N°', 'TAG', 'DESCRIPCIÓN', 'TIPO', 'NIVEL', 'UBICACIÓN'].forEach(function (t, i) { h.celda(2, i, t, { b: true, fill: 'E6E6E6', color: '000000', h: 'center' }); });
     b.nodos.forEach(function (n, k) { [k + 1, n.tag, n.desc, (TIPO[n.tipo] || [0, ''])[1], (NIVELES.filter(function (v) { return v[0] === +n.nivel; })[0] || ['', ''])[1], n.ubic].forEach(function (v, i) { h.celda(3 + k, i, String(v == null ? '' : v), { sz: 9 }); }); });
     var g = lb.hoja('ENLACES', { orientacion: 'landscape' }); g.cols([6, 18, 18, 36, 40]);
-    ['N°', 'DESDE', 'HASTA', 'MEDIO / PROTOCOLO', 'DETALLE'].forEach(function (t, i) { g.celda(0, i, t, { b: true, fill: AZ, color: 'FFFFFF', h: 'center' }); });
+    ['N°', 'DESDE', 'HASTA', 'MEDIO / PROTOCOLO', 'DETALLE'].forEach(function (t, i) { g.celda(0, i, t, { b: true, fill: 'E6E6E6', color: '000000', h: 'center' }); });
     b.enlaces.forEach(function (l, k) { [k + 1, tagDe(l.a), tagDe(l.b), (MEDIO[l.medio] || [l.medio, l.medio])[0] + ' · ' + (MEDIO[l.medio] || [0, ''])[1], l.detalle].forEach(function (v, i) { g.celda(1 + k, i, String(v == null ? '' : v), { sz: 9 }); }); });
     A.descargar(planoDe(b).replace(/[\\/:*?"<>|]+/g, '-') + '.xlsx', X.generar(lb), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   });

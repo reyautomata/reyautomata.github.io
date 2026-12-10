@@ -13,7 +13,8 @@
   'use strict';
   var P = window.REProyectos, TT = window.RQ_TIPOS;
   var LOGO = '../../img/logo-reyengi.png', MARCA = 'ReyEngi · Automatización y Control Industrial';
-  var AZUL = '022A55', CLARO = 'DCE3EB';
+  function logoUrl() { return window.RELogo ? window.RELogo.url() : LOGO; } function logoAttr() { return window.RELogo ? window.RELogo.attr() : ' alt="ReyEngi"'; } function marcaDoc() { return window.RELogo ? window.RELogo.marca(MARCA) : MARCA; }
+  var FMT = (window.RE_FORMATO || { tinta: '000000', cab: 'E6E6E6', sub: 'F2F2F2' }), TINTA = FMT.tinta, CAB = FMT.cab, SUB = FMT.sub;   // documentos: papel blanco, letra negra, encabezados gris claro
 
   function pad(n, k) { return ('0000' + n).slice(-(k || 4)); }
   function up(s) { return String(s == null ? '' : s).toUpperCase(); }
@@ -261,7 +262,7 @@
     var filas = [conTag ? ['ÍTEM', 'CANT.', 'UN.', 'TAG', 'DESCRIPCIÓN'] : ['ÍTEM', 'CANT.', 'UN.', 'DESCRIPCIÓN']];
     numerar(rq.items).forEach(function (x) {
       if (x.k === 's' || x.k === 'g') {
-        var f = [{ t: x.n, b: true, fill: x.k === 's' ? CLARO : null }, { t: x.desc, b: true, cs: conTag ? 4 : 3, c: x.k === 's', fill: x.k === 's' ? CLARO : null }];
+        var f = [{ t: x.n, b: true, fill: x.k === 's' ? SUB : null }, { t: x.desc, b: true, cs: conTag ? 4 : 3, c: x.k === 's', fill: x.k === 's' ? SUB : null }];
         filas.push(f.concat(conTag ? [null, null, null] : [null, null]));
       } else filas.push([{ t: x.n, c: true }, { t: cant(x.cant), c: true }, { t: x.un || '', c: true }].concat(conTag ? [{ t: x.tag || '', c: true }] : [], [x.desc || '']));
     });
@@ -312,7 +313,7 @@
       [{ t: 'N°', vm: 'start' }, { t: 'DESCRIPCIÓN', vm: 'start' }, { t: 'PROV.', cs: 2 }, null, { t: 'CLIENTE', cs: 6 }, null, null, null, null, null, { t: 'NOTA', vm: 'start' }],
       [{ t: '', vm: true }, { t: '', vm: true }].concat(Q, [{ t: '', vm: true }])
     ].concat((rq.qa || []).map(function (r) {
-      if (r[2] === null) return [{ t: r[0], b: true, fill: CLARO }, { t: r[1], b: true, fill: CLARO, cs: 10 }, null, null, null, null, null, null, null, null, null];
+      if (r[2] === null) return [{ t: r[0], b: true, fill: SUB }, { t: r[1], b: true, fill: SUB, cs: 10 }, null, null, null, null, null, null, null, null, null];
       var m = String(r[2] || '').split(/\s+/);
       return [{ t: r[0], c: true }, r[1]].concat(Q.map(function (q) { return { t: m.indexOf(q) >= 0 ? 'X' : '', c: true, b: true }; }), [r[3] || '']);
     })), 2);
@@ -380,7 +381,7 @@
   function html(rq) {
     var D = cargar(), pr = P.activo(), B = bloques(rq, pr, D), PT = portada(rq, pr, D), r = revActual(rq);
     var o = ['<article class="doc' + (rq.estado === 'anulada' ? ' anulada' : '') + '">'];
-    o.push('<section class="portada"><div class="pt-marca"><img src="' + LOGO + '" alt="ReyEngi"><span>' + e(MARCA) + '</span></div>');
+    o.push('<section class="portada"><div class="pt-marca"><img src="' + logoUrl() + '"' + logoAttr() + '><span>' + e(marcaDoc()) + '</span></div>');
     o.push('<h2 class="pt-tit">REQUISICIÓN ' + e(up(rq.titulo)) + '</h2>');
     o.push(tablaHtml({ cab: 0, filas: PT.datos.map(function (d) { return [{ t: d[0], b: true }, { t: d[1], b: d[0] === 'DOCUMENTO N°' }]; }) }, 'pt-datos'));
     o.push(tablaHtml({ cab: 1, filas: [['REV.', 'FECHA', 'EMITIDO PARA', 'POR', 'REVISÓ', 'APROBÓ', 'APROBÓ CLIENTE']].concat(PT.revs.map(function (v) { return [{ t: v.rev, c: true }, { t: v.fecha, c: true }, v.emitido, { t: v.por, c: true }, { t: v.reviso, c: true }, { t: v.aprobo, c: true }, { t: v.cliente, c: true }]; })) }));
@@ -401,13 +402,13 @@
   function word(rq, logo) {
     var D = cargar(), pr = P.activo(), B = bloques(rq, pr, D), PT = portada(rq, pr, D), cod = codigo(rq, D), r = revActual(rq);
     var x = [];
-    x.push(logo ? { p: '', img: 70, c: true } : { p: 'ReyEngi', b: true, c: true, sz: 32, color: AZUL });
-    x.push({ p: MARCA, c: true, sz: 16, color: '5A6573' });
+    x.push(logo ? { p: '', img: 70, c: true } : { p: 'ReyEngi', b: true, c: true, sz: 32, color: TINTA });
+    x.push({ p: marcaDoc(), c: true, sz: 16, color: TINTA });
     x.push({ p: '', c: true });
-    x.push({ p: 'REQUISICIÓN ' + up(rq.titulo), c: true, b: true, sz: 30, color: AZUL });
-    if (rq.estado === 'anulada') x.push({ p: 'DOCUMENTO ANULADO', c: true, b: true, sz: 28, color: 'C0392B' });
+    x.push({ p: 'REQUISICIÓN ' + up(rq.titulo), c: true, b: true, sz: 30, color: TINTA });
+    if (rq.estado === 'anulada') x.push({ p: 'DOCUMENTO ANULADO', c: true, b: true, sz: 28, color: TINTA });
     x.push({ p: '', c: true });
-    x.push({ tabla: { anchos: [50, 120], filas: PT.datos.map(function (d) { return [{ t: d[0], b: true, fill: CLARO, color: AZUL }, { t: d[1], b: d[0] === 'DOCUMENTO N°' || d[0] === 'TÍTULO' }]; }) } });
+    x.push({ tabla: { anchos: [50, 120], filas: PT.datos.map(function (d) { return [{ t: d[0], b: true, fill: SUB, color: TINTA }, { t: d[1], b: d[0] === 'DOCUMENTO N°' || d[0] === 'TÍTULO' }]; }) } });
     x.push({ p: '', c: true });
     x.push({ tabla: { cab: 1, anchos: [12, 22, 40, 24, 24, 24, 24], filas: [['REV.', 'FECHA', 'EMITIDO PARA', 'POR', 'REVISÓ', 'APROBÓ', 'APROBÓ CLIENTE']].concat(PT.revs.map(function (v) {
       return [{ t: v.rev, c: true }, { t: v.fecha, c: true }, v.emitido || '', { t: v.por || '', c: true }, { t: v.reviso || '', c: true }, { t: v.aprobo || '', c: true }, { t: v.cliente || '', c: true }]; })) } });
@@ -423,7 +424,7 @@
     });
   }
   function cargarLogo() {
-    return fetch(LOGO).then(function (r) { return r.ok ? r.arrayBuffer() : null; }).then(function (b) {
+    return fetch(logoUrl()).then(function (r) { return r.ok ? r.arrayBuffer() : null; }).then(function (b) {
       if (!b) return null; var dv = new DataView(b); return { bytes: new Uint8Array(b), w: dv.getUint32(16), h: dv.getUint32(20) };
     }).catch(function () { return null; });
   }
@@ -441,7 +442,7 @@
 
   // ── Excel: índice de requisiciones y suministro consolidado ──
   function excelIndice(D) {
-    var X = window.XLSX_RE, lb = X.libro(), pr = P.activo(), A = { b: true, fill: AZUL, color: 'FFFFFF', h: 'center' };
+    var X = window.XLSX_RE, lb = X.libro(), pr = P.activo(), A = { b: true, fill: CAB, color: TINTA, h: 'center' };
     var h = lb.hoja('Índice', { orientacion: 'landscape' });
     h.cols([26, 50, 8, 12, 30, 12, 10, 10]);
     h.celda(0, 0, 'ÍNDICE DE REQUISICIONES · ' + up(pr.proyecto || ''), { b: true, sz: 12, borde: 'none' });
@@ -461,7 +462,7 @@
       numerar(rq.items).forEach(function (x) {
         var hdr = x.k !== 'i';
         [codigo(rq, D), x.n, hdr ? '' : String(x.cant == null ? '' : x.cant), hdr ? '' : x.un || '', x.tag || '', x.desc || ''].forEach(function (v, i) {
-          s.celda(f, i, v, { sz: 9, b: hdr, fill: x.k === 's' ? CLARO : null, h: i >= 4 ? 'left' : 'center' });
+          s.celda(f, i, v, { sz: 9, b: hdr, fill: x.k === 's' ? SUB : null, h: i >= 4 ? 'left' : 'center' });
         });
         f++;
       });
@@ -470,10 +471,10 @@
   }
   // Hoja de respuesta a comentarios del cliente (HR)
   function excelHR(rq) {
-    var X = window.XLSX_RE, lb = X.libro(), pr = P.activo(), D = cargar(), r = revActual(rq), A = { b: true, fill: AZUL, color: 'FFFFFF', h: 'center' }, L = { b: true, fill: CLARO, color: AZUL };
+    var X = window.XLSX_RE, lb = X.libro(), pr = P.activo(), D = cargar(), r = revActual(rq), A = { b: true, fill: CAB, color: TINTA, h: 'center' }, L = { b: true, fill: SUB, color: TINTA };
     var h = lb.hoja('HR', { orientacion: 'landscape' });
     h.cols([8, 10, 60, 18, 60]);
-    h.combinar(0, 0, 0, 4, 'HOJA DE RESPUESTA A COMENTARIOS', { b: true, sz: 12, h: 'center', fill: AZUL, color: 'FFFFFF' });
+    h.combinar(0, 0, 0, 4, 'HOJA DE RESPUESTA A COMENTARIOS', { b: true, sz: 12, h: 'center', fill: CAB, color: TINTA });
     [['PROYECTO', (pr.numero ? pr.numero + ' ' : '') + (pr.proyecto || '')], ['Documento:', codigo(rq, D)], ['Revisión emisor:', r.rev], ['Revisión cliente:', rq.revCliente || r.rev],
       ['Revisor cliente:', rq.revisorCliente || ''], ['Nombre doc.:', 'REQUISICIÓN ' + up(rq.titulo)], ['Emisor:', pr.contratista || ''], ['Número de páginas:', String(rq.paginas || '')]]
       .forEach(function (x, i) { h.combinar(1 + i, 0, 1 + i, 1, x[0], L); h.combinar(1 + i, 2, 1 + i, 4, x[1], {}); });

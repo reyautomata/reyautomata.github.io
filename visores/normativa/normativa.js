@@ -92,15 +92,15 @@
   }).join('') + '</tbody>';
   $('#rExcel').addEventListener('click', function () {
     var X = window.XLSX_RE; if (!X) return;
-    var lb = X.libro(), AZ = '022A55', h = lb.hoja('NORMAS', { orientacion: 'landscape' });
+    var lb = X.libro(), AZ = 'E6E6E6', h = lb.hoja('NORMAS', { orientacion: 'landscape' });
     h.cols([22, 50, 22, 16, 30, 40, 60]); h.celda(0, 0, 'NORMATIVA ELÉCTRICA CHILENA APLICADA A ENTREGABLES DE I&C', { b: true, sz: 12 });
-    ['NORMA', 'TÍTULO', 'ORGANISMO', 'ESTADO', 'ACTO / VIGENCIA', 'REEMPLAZADA POR', 'APORTE'].forEach(function (t, i) { h.celda(2, i, t, { b: true, fill: AZ, color: 'FFFFFF', h: 'center' }); });
+    ['NORMA', 'TÍTULO', 'ORGANISMO', 'ESTADO', 'ACTO / VIGENCIA', 'REEMPLAZADA POR', 'APORTE'].forEach(function (t, i) { h.celda(2, i, t, { b: true, fill: AZ, color: '000000', h: 'center' }); });
     N.CATALOGO.forEach(function (n, k) { [n.sigla, n.t, n.org, EST[n.estado], [n.res, n.desde ? 'rige ' + n.desde : ''].filter(Boolean).join(' · '), n.por || '', n.aporte || n.base || ''].forEach(function (v, i) { h.celda(3 + k, i, String(v || ''), { sz: 9, wrap: true }); }); });
     var m = lb.hoja('MATRIZ', { orientacion: 'landscape' }); m.cols([22].concat(N.ENTREGABLES.map(function () { return 9; })));
-    m.celda(0, 0, 'NORMA', { b: true, fill: AZ, color: 'FFFFFF' }); N.ENTREGABLES.forEach(function (e, i) { m.celda(0, 1 + i, e[0] + ' ' + e[1], { b: true, fill: AZ, color: 'FFFFFF', wrap: true, h: 'center' }); });
+    m.celda(0, 0, 'NORMA', { b: true, fill: AZ, color: '000000' }); N.ENTREGABLES.forEach(function (e, i) { m.celda(0, 1 + i, e[0] + ' ' + e[1], { b: true, fill: AZ, color: '000000', wrap: true, h: 'center' }); });
     conAp.forEach(function (n, k) { m.celda(1 + k, 0, n.sigla, { sz: 9, b: true }); N.ENTREGABLES.forEach(function (e, i) { var w = n.e[e[0]]; m.celda(1 + k, 1 + i, w ? ['', 'BAJO', 'MEDIO', 'ALTO'][w] : '', { sz: 9, h: 'center' }); }); });
     var r = lb.hoja('REGLAS', { orientacion: 'landscape' }); r.cols([14, 22, 80, 22, 40, 12]);
-    ['NORMA', 'CLÁUSULA', 'REQUISITO', 'ENTREGABLES', 'USO EN LA APP', 'ESTADO'].forEach(function (t, i) { r.celda(0, i, t, { b: true, fill: AZ, color: 'FFFFFF', h: 'center' }); });
+    ['NORMA', 'CLÁUSULA', 'REQUISITO', 'ENTREGABLES', 'USO EN LA APP', 'ESTADO'].forEach(function (t, i) { r.celda(0, i, t, { b: true, fill: AZ, color: '000000', h: 'center' }); });
     N.REGLAS.forEach(function (x, k) { [N.NI[x.n].sigla, x.c, x.txt, x.ent.join(', '), x.u, x.s.toUpperCase()].forEach(function (v, i) { r.celda(1 + k, i, String(v), { sz: 9, wrap: true }); }); });
     var blob = X.generar(lb), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([blob], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); a.download = 'Normativa_IC_ReyEngi.xlsx'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   });
