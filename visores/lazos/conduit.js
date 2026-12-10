@@ -753,9 +753,11 @@
   function docNum(id) { return id === 'listado' ? lstDatos().num || '' : docs().memoria.num || ''; }
   function docCab(id, tit) {
     var f = docFilas(id), u = f[f.length - 1] || {}, l = lstDatos();
-    return '<div class="tit">' + tit + '</div><table class="datos"><tbody><tr><td>Documento N°</td><td>' + esc(up(docNum(id))) + '</td></tr>' + (l.proy ? '<tr><td>Proyecto</td><td>' + esc(l.proy) + '</td></tr>' : '') + '<tr><td>Revisión</td><td>' + esc(u.rev || '') + '</td></tr><tr><td>Fecha</td><td>' + esc(u.fecha || '') + '</td></tr></tbody></table>' +
-      '<h3>Control de revisiones</h3><table class="kdoc-rev"><thead><tr><th>Rev.</th><th>Fecha</th><th>Descripción</th><th>Por</th><th>Revisó</th><th>Aprobó</th></tr></thead><tbody>' +
-      (f.map(function (x) { return '<tr><td>' + esc(x.rev || '') + '</td><td>' + esc(x.fecha || '') + '</td><td class="izq">' + esc(x.desc || '') + '</td><td>' + esc(x.por || '') + '</td><td>' + esc(x.reviso || '') + '</td><td>' + esc(x.aprobo || '') + '</td></tr>'; }).join('') || '<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr>') + '</tbody></table>';
+    var pr = window.REProyectos ? window.REProyectos.activo() : {};
+    // Primera página con la forma común de los documentos: identificación y un solo cuadro de revisiones
+    return window.REPortada.html({ tipo: id === 'listado' ? 'Listado' : 'Memoria de cálculo', titulo: { h: tit },
+      id: window.REPortada.id({ cliente: pr.cliente || '', proyecto: l.proy || pr.proyecto || '', empresa: pr.contratista || '', numero: pr.numero || '', codigo: up(docNum(id)), rotCodigo: 'Documento N°', rev: u.rev || '', id: pr.idCliente || '', fecha: u.fecha || '' }),
+      revs: f.map(function (x) { return [x.rev || '', x.fecha || '', x.desc || '', x.por || '', x.reviso || '', x.aprobo || '']; }) });
   }
   function docHtml(id) {
     var b = datos(), n = b.ductos.length, o = '<div class="kdoc">';

@@ -243,11 +243,15 @@
   }
 
   // ── Zoom del plano dentro de su panel: rueda para acercar hacia el cursor, arrastrar para mover, botones y doble clic ──
-  function zoomPlano(el) {
+  // id y paneles: el panel que contiene al plano; su barra de zoom va en la cabecera del panel, al lado de la pestaña, y no encima del documento
+  function zoomPlano(el, id, paneles, host) {
     if (!el || el.dataset.zm) return; el.dataset.zm = '1'; el.classList.add('zm');
     var z = 1, MAX = 10, barra = document.createElement('div'); barra.className = 'zm-barra';
     barra.innerHTML = '<button type="button" data-z="-" aria-label="Alejar">−</button><output aria-live="polite">100 %</output><button type="button" data-z="+" aria-label="Acercar">+</button><button type="button" data-z="1">Ajustar</button><span>' + (window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 'Pellizca para acercar · arrastra para mover' : 'Rueda: zoom · arrastrar: mover') + '</span>';
-    el.parentNode.insertBefore(barra, el);
+    var enCab = false;
+    if (id && paneles && paneles[id] && host) { paneles[id].cab = barra; enCab = true;   // el acoplador la vuelve a poner cada vez que redibuja la cabecera
+      var tb = host.querySelector('.dk-tab.on[data-id="' + id + '"]'), cb = tb && tb.closest('.dk-cab'); if (cb) { cb.classList.add('dk-con-ex'); cb.insertBefore(barra, cb.querySelector('.dk-b:not(.dk-fl):not(.dk-oc)')); } }
+    else el.parentNode.insertBefore(barra, el);
     function caja() { var n = el.parentNode; while (n && n !== document.body) { var o = getComputedStyle(n).overflowY; if (o === 'auto' || o === 'scroll') return n; n = n.parentNode; } return document.scrollingElement; }
     function poner(nz, cx, cy) {
       nz = Math.min(MAX, Math.max(1, nz)); if (Math.abs(nz - z) < 0.001) return;
@@ -258,7 +262,7 @@
       var r2 = el.getBoundingClientRect(); c.scrollLeft += r2.left + fx * r2.width - cx; c.scrollTop += r2.top + fy * r2.height - cy;
       barra.querySelector('output').textContent = Math.round(z * 100) + ' %';
     }
-    var cs = caja(); if (cs && cs.addEventListener) cs.addEventListener('scroll', function () { barra.style.transform = cs.scrollLeft ? 'translateX(' + cs.scrollLeft + 'px)' : ''; }, { passive: true });   // la barra no se va con el desplazamiento horizontal
+    var cs = caja(); if (!enCab && cs && cs.addEventListener) cs.addEventListener('scroll', function () { barra.style.transform = cs.scrollLeft ? 'translateX(' + cs.scrollLeft + 'px)' : ''; }, { passive: true });   // la barra no se va con el desplazamiento horizontal
     barra.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; poner(b.dataset.z === '1' ? 1 : b.dataset.z === '+' ? z * 1.4 : z / 1.4); });
     el.addEventListener('wheel', function (e) { if (e.shiftKey) return; e.preventDefault(); poner(z * (e.deltaY < 0 ? 1.18 : 1 / 1.18), e.clientX, e.clientY); }, { passive: false });
     el.addEventListener('dblclick', function (e) { if (e.target.closest('input, select, textarea, button, a, [contenteditable]')) return; poner(z < MAX ? z * 2 : 1, e.clientX, e.clientY); });
@@ -316,7 +320,7 @@
     // Lo que quedó fuera de los paneles (barras de botones, estados) se junta en la pestaña Acciones
     setTimeout(function () { if (!nAcc) return; [].slice.call(sec.children).forEach(function (c) { if (c === host || /^(DIALOG|SCRIPT|STYLE|TEMPLATE)$/.test(c.tagName) || c.classList.contains('dkm-oculto') || c.classList.contains('dkm-aviso') || c.classList.contains('dkm-fijo')) return; nAcc.appendChild(c); });
       if (!nAcc.children.length) nAcc.innerHTML = '<p class="nota">Este entregable no tiene acciones propias.</p>'; alto(); }, 0);
-    cfg.paneles.forEach(function (p) { if (p.zoom) try { zoomPlano(host.querySelector(p.zoom)); } catch (e) {} });
+    cfg.paneles.forEach(function (p) { if (p.zoom) try { zoomPlano(host.querySelector(p.zoom), p.id, paneles, host); } catch (e) {} });
     (cfg.limpiar || []).forEach(function (q) { [].forEach.call(sec.querySelectorAll(q), function (e) { if (!e.closest('.dkm-host') && !e.children.length) e.remove(); else if (!e.closest('.dkm-host') && e.matches('h2')) e.remove(); }); });
     function comunes() { if (nProp) { var hx = ''; try { if (propExtra[sec.id]) hx = propExtra[sec.id]() || ''; } catch (e) {} var hp = hx + htmlProp(); if (nProp.dataset.h !== hp) { nProp.dataset.h = hp; nProp.innerHTML = hp; } nProp.appendChild(pie); } if (!nCtrl) return;
       if (!window.RE_GESTION) { nCtrl.innerHTML = htmlCtrl(); return; }

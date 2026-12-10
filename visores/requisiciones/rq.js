@@ -346,6 +346,15 @@
     };
   }
 
+  // Primera página con la forma común de los documentos: identificación y un solo cuadro de revisiones
+  function portadaComun(rq, pr, D) {
+    var PT = portada(rq, pr, D), r = revActual(rq) || {};
+    return { tipo: 'Requisición de compra' + (rq.estado === 'anulada' ? ' · documento anulado' : ''), titulo: 'Requisición ' + rq.titulo,
+      id: window.REPortada.id({ cliente: pr.cliente || '', proyecto: pr.proyecto || '', empresa: pr.contratista || '', numero: pr.numero || '', codigo: codigo(rq, D), rotCodigo: 'Documento N°', rev: r.rev || '', id: pr.idCliente || '', fecha: r.fecha || '' }),
+      revCab: ['REV.', 'FECHA', 'EMITIDO PARA', 'POR', 'REVISÓ', 'APROBÓ', 'APROBÓ CLIENTE'],
+      revs: PT.revs.map(function (v) { return [v.rev, v.fecha, v.emitido || '', v.por || '', v.reviso || '', v.aprobo || '', v.cliente || '']; }) };
+  }
+
   // ── Vista HTML ──
   function e(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }).replace(/\n/g, '<br>'); }
   function tablaHtml(t, clase) {
@@ -382,9 +391,7 @@
     var D = cargar(), pr = P.activo(), B = bloques(rq, pr, D), PT = portada(rq, pr, D), r = revActual(rq);
     var o = ['<article class="doc' + (rq.estado === 'anulada' ? ' anulada' : '') + '">'];
     o.push('<section class="portada"><div class="pt-marca"><img src="' + logoUrl() + '"' + logoAttr() + '><span>' + e(marcaDoc()) + '</span></div>');
-    o.push('<h2 class="pt-tit">REQUISICIÓN ' + e(up(rq.titulo)) + '</h2>');
-    o.push(tablaHtml({ cab: 0, filas: PT.datos.map(function (d) { return [{ t: d[0], b: true }, { t: d[1], b: d[0] === 'DOCUMENTO N°' }]; }) }, 'pt-datos'));
-    o.push(tablaHtml({ cab: 1, filas: [['REV.', 'FECHA', 'EMITIDO PARA', 'POR', 'REVISÓ', 'APROBÓ', 'APROBÓ CLIENTE']].concat(PT.revs.map(function (v) { return [{ t: v.rev, c: true }, { t: v.fecha, c: true }, v.emitido, { t: v.por, c: true }, { t: v.reviso, c: true }, { t: v.aprobo, c: true }, { t: v.cliente, c: true }]; })) }));
+    o.push(window.REPortada.html(portadaComun(rq, pr, D)));
     o.push('</section><section class="indice"><h3>Tabla de contenido</h3><ol>' + B.filter(function (b) { return b.h && b.h <= 2; }).map(function (b) { return '<li class="n' + b.h + '">' + e(b.num + '  ' + b.t) + '</li>'; }).join('') +
       '</ol><h3>Lista de tablas</h3><ol>' + B.filter(function (b) { return b.cap; }).map(function (b) { return '<li class="n2">' + e(b.p) + '</li>'; }).join('') + '</ol></section><section class="cuerpo">');
     o.push('<div class="cab-pag"><span>' + e(pr.proyecto || '') + '</span><b>' + e(codigo(rq, D)) + '</b><span>Rev. ' + e(r.rev) + '</span></div>');
@@ -405,13 +412,7 @@
     x.push(logo ? { p: '', img: 70, c: true } : { p: 'ReyEngi', b: true, c: true, sz: 32, color: TINTA });
     x.push({ p: marcaDoc(), c: true, sz: 16, color: TINTA });
     x.push({ p: '', c: true });
-    x.push({ p: 'REQUISICIÓN ' + up(rq.titulo), c: true, b: true, sz: 30, color: TINTA });
-    if (rq.estado === 'anulada') x.push({ p: 'DOCUMENTO ANULADO', c: true, b: true, sz: 28, color: TINTA });
-    x.push({ p: '', c: true });
-    x.push({ tabla: { anchos: [50, 120], filas: PT.datos.map(function (d) { return [{ t: d[0], b: true, fill: SUB, color: TINTA }, { t: d[1], b: d[0] === 'DOCUMENTO N°' || d[0] === 'TÍTULO' }]; }) } });
-    x.push({ p: '', c: true });
-    x.push({ tabla: { cab: 1, anchos: [12, 22, 40, 24, 24, 24, 24], filas: [['REV.', 'FECHA', 'EMITIDO PARA', 'POR', 'REVISÓ', 'APROBÓ', 'APROBÓ CLIENTE']].concat(PT.revs.map(function (v) {
-      return [{ t: v.rev, c: true }, { t: v.fecha, c: true }, v.emitido || '', { t: v.por || '', c: true }, { t: v.reviso || '', c: true }, { t: v.aprobo || '', c: true }, { t: v.cliente || '', c: true }]; })) } });
+    x = x.concat(window.REPortada.word(portadaComun(rq, pr, D)));
     x.push({ salto: true }, { indice: true }, { salto: true });
     return window.DOCX.generar({
       titulo: 'Requisición ' + rq.titulo, autor: pr.contratista || 'ReyEngi', logo: logo,
