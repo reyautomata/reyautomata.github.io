@@ -51,6 +51,7 @@ textarea { min-height: 90px; resize: vertical; line-height: 1.45; }
 .logo-doc .ld-tx { flex: 1 1 240px; min-width: 0; }
 .logo-doc .ld-tx b { display: block; font: 600 12px var(--f-mono); color: var(--accent-ink); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
 .logo-doc .ld-tx span { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+.logo-doc .ld-bt { display: flex; flex-direction: column; gap: 6px; }
 </style>
 <script src="../acceso.js"></script>
 <link rel="stylesheet" href="../suite.css">
@@ -117,9 +118,10 @@ textarea { min-height: 90px; resize: vertical; line-height: 1.45; }
     var L = window.RELogo; if (!L) { $('logoDoc').hidden = true; return; }
     var a = L.actual();
     $('logoDoc').innerHTML = '<span class="ld-im"><img src="' + esc(L.url()) + '"' + L.attr() + '></span>' +
-      '<span class="ld-tx"><b>Logo de los documentos</b><span>' + (a ? 'Logo propio: ' + esc(a.n || 'Logo') + '.' : 'Logo de ReyEngi (predeterminado).') +
-      ' Sale en hojas de datos, especificaciones, listados y requisiciones de este proyecto, también en Word y Excel.</span></span>' +
-      '<button type="button" id="logoCambiar">Cambiar logo…</button>';
+      '<span class="ld-tx"><b>Logo y viñeta</b><span>' + (a ? 'Logo propio: ' + esc(a.n || 'Logo') + '.' : 'Logo de ReyEngi (predeterminado).') +
+      ' Sale en los documentos (hojas de datos, especificaciones, listados, requisiciones, Word y Excel) y en la viñeta de los planos.' +
+      (window.REVineta ? ' Viñeta de los planos: ' + esc((window.REVineta.TIPOS.filter(function (t) { return t[0] === window.REVineta.datos().elegido; })[0] || ['', ''])[1].toLowerCase()) + '.' : '') + '</span></span>' +
+      '<span class="ld-bt"><button type="button" id="logoCambiar">Cambiar logo…</button>' + (window.REVineta ? '<button type="button" data-re-vineta>Viñeta de los planos…</button>' : '') + '</span>';
   }
   $('logoDoc').addEventListener('click', function (e) { if (e.target.closest('#logoCambiar')) window.RELogo.elegir(); });
   function todo() { pintarLista(); pintarForm(); pintarLogo(); }

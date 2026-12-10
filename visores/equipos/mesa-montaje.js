@@ -27,7 +27,7 @@
   var plano = document.createElement('div'); plano.id = 'mmPlano'; plano.className = 'mm-plano';
   plano.innerHTML = '<p class="mm-est" id="mmEst" aria-live="polite">El plano se genera desde el modelo 3D.</p><div class="mm-hoja" id="mmHoja"></div>';
   var acc = document.createElement('div'); acc.className = 'herr mm-acc';
-  acc.innerHTML = '<button type="button" class="pri" data-m="gen">Actualizar plano 2D</button><button type="button" data-m="aj">Ajustar plano (vistas, globos, viñeta)</button><button type="button" data-m="pdf">Descargar PDF + DXF</button><button type="button" data-m="dxf">Solo DXF</button><button type="button" data-m="png">Descargar PNG</button>' +
+  acc.innerHTML = '<button type="button" class="pri" data-m="gen">Actualizar plano 2D</button><button type="button" data-m="aj">Ajustar plano (vistas, globos, viñeta)</button><button type="button" data-m="vin">Viñeta del proyecto…</button><button type="button" data-m="pdf">Descargar PDF + DXF</button><button type="button" data-m="dxf">Solo DXF</button><button type="button" data-m="png">Descargar PNG</button>' +
     '<p class="nota">El plano 2D toma el tipo de montaje, el despiece y el ángulo que tenga el visor 3D. La revisión de la viñeta sale del cuadro de revisiones, en Control documental.</p>';
   hoja = plano.querySelector('#mmHoja'); estado = plano.querySelector('#mmEst');
 
@@ -56,7 +56,10 @@
   // La revisión vigente del cuadro se escribe en la viñeta del plano (campo Revisión de la ventana de ajuste del visor)
   function vineta() { var d = detalle(), w = W(); if (!d) return; var r = (datos().det[d.code] || {}).revs, pr = {}; try { pr = window.REProyectos.activo() || {}; } catch (e) {}
     // Datos del proyecto en la viñeta (solo si la casilla está vacía) y cuadro de revisiones del detalle
-    [['Cliente', pr.cliente], ['Proyecto', pr.proyecto || pr.nombre], ['N° de proyecto', pr.numero], ['Dibujó', pr.por], ['Revisó', pr.reviso], ['Aprobó', pr.aprobo]].forEach(function (c) { var i = campo(c[0]); if (i && !i.value && c[1]) ponerCampo(c[0], c[1]); });
+    // Si la casilla está vacía o todavía tiene lo que se le escribió desde el proyecto, sigue al proyecto (así un cambio en la viñeta llega a todos los detalles)
+    var ant = {}; try { ant = JSON.parse(localStorage.getItem('reyengi-plano-origen') || '{}') || {}; } catch (e) {}
+    [['Cliente', pr.cliente], ['Proyecto', pr.proyecto || pr.nombre], ['N° de proyecto', pr.numero], ['Dibujó', pr.por], ['Revisó', pr.reviso], ['Aprobó', pr.aprobo]].forEach(function (c) { var i = campo(c[0]); if (!i) return; var v = c[1] || ''; if ((!i.value && v) || (i.value !== v && i.value === (ant[c[0]] || ''))) ponerCampo(c[0], v); if (i.value === v) ant[c[0]] = v; });
+    try { localStorage.setItem('reyengi-plano-origen', JSON.stringify(ant)); } catch (e) {}
     try { if (w && w.__planoRevs) w.__planoRevs(r && r.length ? r : null); } catch (e) {}
     if (r) { var u = r[r.length - 1] || {}; ponerCampo('Revisión', u.rev || ''); if (u.por) ponerCampo('Dibujó', u.por); if (u.reviso) ponerCampo('Revisó', u.reviso); if (u.aprobo) ponerCampo('Aprobó', u.aprobo); } }
 
@@ -91,6 +94,7 @@
     else { if (f === 'pdf') guardarArchivo(g.pdf, g.name + '.pdf', 'application/pdf'); setTimeout(function () { guardarArchivo(g.dxf, g.name + '.dxf', 'application/dxf'); }, f === 'pdf' ? 400 : 0); }
   }); }
   acc.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; var m = b.dataset.m;
+    if (m === 'vin') { if (window.REVineta) window.REVineta.editar(); return; }
     if (m === 'gen') { ult = null; generar(); if (dock) dock.abrir('p2d'); }
     else if (m === 'aj') { var bt = boton(/^Ajustar plano/); if (bt) { if (dock) dock.abrir('v3d'); bt.click(); } }
     else { ult = null; bajar(m); } });

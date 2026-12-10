@@ -20,7 +20,7 @@
   Lienzo.prototype.tx = function (x, y, s, h, c, o) { if (s === '' || s == null) return this; h = h || 2; if (o && o.va === 'm' && !o.rot) y += h / 2; this.p.push({ t: 'tx', x: x, y: y, s: String(s), h: h || 2, c: c || 'TEXTO', al: (o && o.al) || 'l', va: (o && o.va) || 'b', rot: (o && o.rot) || 0, b: o && o.b }); return this; };
   Lienzo.prototype.pl = function (pts, c, o) { this.p.push({ t: 'pl', pts: pts, c: c || 'CABLES', f: o && o.f, cerrada: o && o.cerrada }); return this; };
   Lienzo.prototype.pill = function (x, y, w, h, c) { this.p.push({ t: 'pill', x: x, y: y, w: w, h: h, c: c || 'CABLES' }); return this; };
-  Lienzo.prototype.img = function (x, y, w, h, href) { this.p.push({ t: 'img', x: x, y: y, w: w, h: h, href: href }); return this; };
+  Lienzo.prototype.img = function (x, y, w, h, href, o) { this.p.push({ t: 'img', x: x, y: y, w: w, h: h, href: href, alt: o && o.alt, pa: o && o.pa }); return this; };
   Lienzo.prototype.flecha = function (x, y, dir, c) { var s = 1.6; this.pl(dir > 0 ? [[x, y], [x - s * 1.6, y - s * 0.6], [x - s * 1.6, y + s * 0.6]] : [[x, y], [x + s * 1.6, y - s * 0.6], [x + s * 1.6, y + s * 0.6]], c, { f: true, cerrada: true }); return this; };
 
   function pad(n, k) { n = String(n); while (n.length < k) n = '0' + n; return n; }
@@ -233,6 +233,9 @@
   // Cuadro de revisiones y viñeta (rótulo) inferior: o = { refs, titulo, lineas, pie, plano, rev, n, de }
   function rotulo(L, ctx, o) {
     var P = ctx.proyecto || {}, yZ = 224;
+    // Viñeta del proyecto: tipo (un logo, dos logos o neutra), logos, datos y rótulos de las firmas
+    var V = ctx.vineta || (window.REVineta ? window.REVineta.datos() : null) || { tipo: 'logo', logo: ctx.logo, logoAlt: 'ReyEngi', cliente: P.cliente || '', proyecto: P.proyecto || '', empresa: P.contratista || '', numero: P.numero || '', escala: 'S/E',
+      firmas: [['ELABORÓ', P.por, P.porFecha], ['REVISÓ', P.reviso, P.revisoFecha], ['APROBÓ', P.aprobo, P.aproboFecha]] };
     // Referencias y revisiones
     var yR = 257;
     L.l(10, yR - 1.5, 250, yR - 1.5, 'ROTULO').tx(13, yR + 1.6, o.refs || '', 1.6, 'ROTULO');
@@ -249,11 +252,21 @@
     // Rótulo
     var x0 = 250, x1 = 410;
     L.r(x0, yZ, x1 - x0, H - 10 - yZ, 'ROTULO', { w: 0.5 });
-    L.l(x0, 238, x1, 238, 'ROTULO').l(x0 + 46, yZ, x0 + 46, 238, 'ROTULO');
-    if (ctx.logo) L.img(x0 + 3, yZ + 2.5, 40, 9, ctx.logo); else L.tx(x0 + 23, yZ + 9, 'ReyEngi', 5, 'ROTULO', { al: 'c', b: true });
-    var cli = (P.cliente || '').toUpperCase(), hc = cli.length > 40 ? 2.3 : 3.2;
-    L.tx(x0 + 46 + 57, yZ + 6, cli.length > 62 ? cli.slice(0, 60) + '…' : cli, hc, 'ROTULO', { al: 'c', b: true });
-    cortar((P.proyecto || '').toUpperCase(), 62).slice(0, 2).forEach(function (t, i) { L.tx(x0 + 46 + 57, yZ + 9.8 + i * 2.7, t, 1.9, 'ROTULO', { al: 'c' }); });
+    L.l(x0, 238, x1, 238, 'ROTULO');
+    var cli = (V.cliente || '').toUpperCase(), pro = (V.proyecto || '').toUpperCase();
+    if (V.tipo === 'neutra') {
+      // Sin logo: casillas rotuladas de cliente, ingeniería y proyecto
+      var cs = V.empresa ? [['CLIENTE', cli, 52, 30], ['INGENIERÍA', String(V.empresa).toUpperCase(), 44, 25], ['PROYECTO', pro, 64, 38]] : [['CLIENTE', cli, 70, 42], ['PROYECTO', pro, 90, 54]], cx = x0;
+      cs.forEach(function (c, i) { if (i) L.l(cx, yZ, cx, 238, 'ROTULO'); L.tx(cx + 1.5, yZ + 3, c[0], 1.4, 'ROTULO', { b: true }); cortar(c[1], c[3]).slice(0, 3).forEach(function (t, j) { L.tx(cx + 1.5, yZ + 6.6 + j * 2.6, t, 1.8, 'ROTULO', { b: j === 0 && c[0] !== 'PROYECTO' }); }); cx += c[2]; });
+    } else {
+      var lg = ctx.logo || V.logo, rw = V.tipo === 'doble' && V.logo2 ? 40 : 0, mx = (x0 + 46 + x1 - rw) / 2, tope = rw ? 40 : 62;
+      L.l(x0 + 46, yZ, x0 + 46, 238, 'ROTULO');
+      if (lg) L.img(x0 + 3, yZ + 2.5, 40, 9, lg, { alt: V.logoAlt }); else L.tx(x0 + 23, yZ + 9, 'ReyEngi', 5, 'ROTULO', { al: 'c', b: true });
+      if (rw) { L.l(x1 - rw, yZ, x1 - rw, 238, 'ROTULO'); L.img(x1 - rw + 3, yZ + 2.5, rw - 6, 9, V.logo2, { alt: V.logo2Alt, pa: 'xMidYMid' }); }
+      var hc = cli.length > (rw ? 26 : 40) ? (rw ? 2 : 2.3) : (rw ? 2.8 : 3.2);
+      L.tx(mx, yZ + 6, cli.length > tope ? cli.slice(0, tope - 2) + '…' : cli, hc, 'ROTULO', { al: 'c', b: true });
+      cortar(pro, tope).slice(0, 2).forEach(function (t, i) { L.tx(mx, yZ + 9.8 + i * 2.7, t, 1.9, 'ROTULO', { al: 'c' }); });
+    }
     L.l(x0, 256, x1, 256, 'ROTULO');
     L.tx((x0 + x1) / 2, 242.6, o.titulo, 3.2, 'ROTULO', { al: 'c', b: true });
     (o.lineas || []).forEach(function (t, i) { L.tx((x0 + x1) / 2, 247.4 + i * 3, t, 2.2, 'ROTULO', { al: 'c' }); });
@@ -261,11 +274,11 @@
     // Responsables y datos
     var xm = x0 + 80;
     L.l(xm, 256, xm, 272, 'ROTULO').l(x0, 272, x1, 272, 'ROTULO');
-    [['ELABORÓ', P.por, P.porFecha], ['REVISÓ', P.reviso, P.revisoFecha], ['APROBÓ', P.aprobo, P.aproboFecha]].forEach(function (rw, i) {
-      var y = 260.2 + i * 4.6; L.tx(x0 + 2, y, rw[0], 1.6, 'ROTULO', { b: true }).tx(x0 + 22, y, rw[1] || '', 1.7, 'ROTULO').tx(x0 + 52, y, rw[2] || '', 1.6, 'ROTULO');
+    V.firmas.forEach(function (rw, i) {
+      var y = 260.2 + i * 4.6; L.tx(x0 + 2, y, String(rw[0] || '').slice(0, 16), 1.6, 'ROTULO', { b: true }).tx(x0 + 22, y, rw[1] || '', 1.7, 'ROTULO').tx(x0 + 52, y, rw[2] || '', 1.6, 'ROTULO');
       if (i < 2) L.l(x0, y + 1.6, xm, y + 1.6, 'ROTULO');
     });
-    [['N° PROYECTO', P.numero || ''], ['ESCALA', 'S/E'], ['HOJA', o.n + ' DE ' + o.de]].forEach(function (rw, i) {
+    [['N° PROYECTO', V.numero || ''], ['ESCALA', V.escala || 'S/E'], ['HOJA', o.n + ' DE ' + o.de]].forEach(function (rw, i) {
       var y = 260.2 + i * 4.6; L.tx(xm + 2, y, rw[0], 1.6, 'ROTULO', { b: true }).tx(xm + 26, y, rw[1], 1.8, 'ROTULO');
       if (i < 2) L.l(xm, y + 1.6, x1, y + 1.6, 'ROTULO');
     });
@@ -324,13 +337,15 @@
       else if (p.t === 'c') o.push('<circle cx="' + p.x.toFixed(2) + '" cy="' + p.y.toFixed(2) + '" r="' + p.r + '" fill="' + (p.f ? col : '#fff') + '" stroke="' + col + '" stroke-width="0.22"/>');
       else if (p.t === 'a') { var r1 = p.a1 * Math.PI / 180, r2 = p.a2 * Math.PI / 180; o.push('<path d="M' + (p.x + p.r * Math.cos(r1)).toFixed(2) + ' ' + (p.y + p.r * Math.sin(r1)).toFixed(2) + ' A' + p.r + ' ' + p.r + ' 0 ' + ((p.a2 - p.a1) % 360 > 180 ? 1 : 0) + ' 1 ' + (p.x + p.r * Math.cos(r2)).toFixed(2) + ' ' + (p.y + p.r * Math.sin(r2)).toFixed(2) + '" fill="none" stroke="' + col + '" stroke-width="0.22"/>'); }
       else if (p.t === 'pl') o.push('<path d="M' + p.pts.map(function (q) { return q[0].toFixed(2) + ' ' + q[1].toFixed(2); }).join(' L') + (p.cerrada ? ' Z' : '') + '" fill="' + (p.f ? col : 'none') + '" stroke="' + col + '" stroke-width="0.22"/>');
-      else if (p.t === 'img') o.push('<image x="' + p.x + '" y="' + p.y + '" width="' + p.w + '" height="' + p.h + '" href="' + e(p.href) + '" preserveAspectRatio="xMinYMid meet"/>');
+      else if (p.t === 'img') o.push('<image x="' + p.x + '" y="' + p.y + '" width="' + p.w + '" height="' + p.h + '" href="' + e(p.href) + '" preserveAspectRatio="' + (p.pa || 'xMinYMid') + ' meet"/>');
       else if (p.t === 'tx') {
         var anc = p.al === 'c' ? 'middle' : p.al === 'r' ? 'end' : 'start', fs = (p.h * 1.38).toFixed(2);
         var tr = p.rot ? ' transform="rotate(-' + p.rot + ' ' + p.x.toFixed(2) + ' ' + p.y.toFixed(2) + ')"' : '';
         o.push('<text x="' + p.x.toFixed(2) + '" y="' + p.y.toFixed(2) + '" font-size="' + fs + '" text-anchor="' + anc + '" fill="' + col + '"' + (p.b ? ' font-weight="700"' : '') + tr + '>' + e(p.s) + '</text>');
       }
     });
+    // En pantalla, un clic sobre la viñeta abre la ventana para cambiar su tipo, logo y datos (la zona no se ve ni se imprime)
+    if (window.REVineta && op.zona !== false && h.prims.some(function (p) { return p.c === 'ROTULO'; })) o.push(window.REVineta.zona(250, 224, 160, H - 10 - 224));
     o.push('</svg>');
     return o.join('');
   }
@@ -445,7 +460,7 @@
           if (p.f && p.pts.length === 3) { n(0, 'SOLID'); n(8, capa(p.c)); [0, 1, 2, 2].forEach(function (k, i) { n(10 + i, X(p.pts[k][0])); n(20 + i, Y(p.pts[k][1])); n(30 + i, 0); }); }
           else { for (var i = 0; i < p.pts.length - 1; i++) linea(p.pts[i][0], p.pts[i][1], p.pts[i + 1][0], p.pts[i + 1][1], p.c); if (p.cerrada) linea(p.pts[p.pts.length - 1][0], p.pts[p.pts.length - 1][1], p.pts[0][0], p.pts[0][1], p.c); }
         }
-        else if (p.t === 'img') { n(0, 'TEXT'); n(8, capa('ROTULO', { t: 'tx', h: 5, b: 1 })); n(10, X(p.x + 2)); n(20, Y(p.y + p.h * 0.75)); n(30, 0); n(40, 5); n(1, 'ReyEngi'); }
+        else if (p.t === 'img') { n(0, 'TEXT'); n(8, capa('ROTULO', { t: 'tx', h: 5, b: 1 })); n(10, X(p.x + 2)); n(20, Y(p.y + p.h * 0.75)); n(30, 0); n(40, p.h > 6 ? 5 : 3); n(1, dxfTexto(p.alt || 'ReyEngi')); }
         else if (p.t === 'tx') {
           var ha = p.al === 'c' ? 1 : p.al === 'r' ? 2 : 0;
           n(0, 'TEXT'); n(8, capa(p.c, p)); n(10, X(p.x)); n(20, Y(p.y)); n(30, 0); n(40, p.h); n(1, dxfTexto(BD ? BD.texto(p.s) : p.s));
