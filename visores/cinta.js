@@ -4,6 +4,7 @@
  * Cada pestaña agrupa sus tareas en paneles con título. Se arma desde la misma lista del explorador (GRUPOS de suite.js),
  * así que un módulo nuevo aparece solo en ambas partes. Los generadores que aún no existen se muestran «En desarrollo».
  *   · Buscar una tarea: Ctrl+K            · Minimizar o mostrar la cinta: Ctrl+F1 o doble clic en una pestaña
+ *   · «Volver», junto al logo: cierra el detalle abierto, regresa al lugar desde donde se llegó o sube un nivel (api.volver).
  *   · Si el ancho no alcanza, los paneles se pliegan en un botón, del menos usado al más usado.
  * Dibujos propios, de trazo simple. */
 (function () {
@@ -55,6 +56,7 @@
     tema: '<circle cx="10" cy="10" r="6.6"/><path d="M10 3.4v13.2M10 6.2a3.8 3.8 0 0 1 0 7.6"/>',
     texto: '<path d="M3.2 15.5 7.4 4.5h.8l4.2 11M4.8 11.8h6M13.2 15.5l1.9-5.2h.6l1.9 5.2M14 13.8h2.8"/>',
     reloj: '<circle cx="10" cy="10" r="6.8"/><path d="M10 6.2V10l2.6 1.6"/>',
+    volver: '<path d="M16 10H4.6M9.2 5.2 4.4 10l4.8 4.8"/>',
     arriba: '<path d="M5 12.5 10 7.5l5 5"/>', abajo: '<path d="M5 7.5 10 12.5l5-5"/>'
   };
   // Icono y nombre corto de cada tarea, por su código en el explorador
@@ -122,12 +124,13 @@
     var cinta = d.createElement('div'); cinta.id = 'rsCinta'; cinta.className = 'rc'; cinta.setAttribute('role', 'navigation'); cinta.setAttribute('aria-label', 'Cinta de opciones');
     cinta.innerHTML = '<div class="rc-fila"><a class="rc-logo" href="' + B + '#inicio" title="ReyEngi · Tablero de inicio" aria-label="ReyEngi, ir al tablero de inicio">' +
       '<img class="rc-lo-o" src="' + B + '../img/logo-reyengi-light.png" alt=""><img class="rc-lo-c" src="' + B + '../img/logo-reyengi.png" alt=""></a>' +
+      '<button type="button" class="rc-volver" id="rcVolver" hidden>' + svg('volver') + '<span class="rc-vt">Volver</span><span class="rc-vd"></span></button>' +
       '<div class="rc-tabs" role="tablist" aria-label="Pestañas de la cinta">' +
       tabs.map(function (tb) { return '<button type="button" class="rc-t" role="tab" id="rcT-' + tb.id + '" data-t="' + tb.id + '" aria-controls="rcPan">' + esc(tb.t) + '</button>'; }).join('') + '</div>' +
       '<div class="rc-bus">' + svg('buscar') + '<input type="search" id="rcBuscar" placeholder="Buscar tarea o tag" aria-label="Buscar una tarea de la suite" role="combobox" aria-expanded="false" aria-controls="rcRes" aria-autocomplete="list" autocomplete="off" spellcheck="false"><kbd>Ctrl K</kbd><div class="rc-res" id="rcRes" role="listbox" aria-label="Tareas encontradas" hidden></div></div>' +
       '<button type="button" class="rc-min" id="rcMin" aria-pressed="false"></button></div><div class="rc-pan" id="rcPan" role="tabpanel"></div>';
     d.body.insertBefore(cinta, d.body.firstChild);
-    var pan = cinta.querySelector('#rcPan'), fila = cinta.querySelector('.rc-tabs'), bq = cinta.querySelector('#rcBuscar'), res = cinta.querySelector('#rcRes'), bMin = cinta.querySelector('#rcMin');
+    var pan = cinta.querySelector('#rcPan'), fila = cinta.querySelector('.rc-tabs'), bq = cinta.querySelector('#rcBuscar'), res = cinta.querySelector('#rcRes'), bMin = cinta.querySelector('#rcMin'), bVol = cinta.querySelector('#rcVolver');
 
     // ── Dibujo de tareas y paneles ──
     function boton(it) {
@@ -273,6 +276,24 @@
     cinta.querySelector('.rc-bus').addEventListener('focusout', function () { setTimeout(function () { if (!cinta.querySelector('.rc-bus').contains(d.activeElement)) cerrarRes(); }, 120); });
 
     // ── Arranque ──
+    // ── Volver: siempre en el mismo lugar. Cierra el detalle abierto en la página, regresa al lugar desde donde se llegó o sube un nivel ──
+    function destino() { try { return api.volver ? api.volver() : null; } catch (e) { return null; } }
+    function pintarVolver() {
+      var v = destino(), t = v && v.t ? String(v.t) : '';
+      bVol.hidden = !v; if (!v) return;
+      bVol.querySelector('.rc-vd').textContent = t ? 'a ' + t : '';
+      bVol.title = 'Volver' + (t ? ' a ' + t : ''); bVol.setAttribute('aria-label', bVol.title);
+    }
+    bVol.addEventListener('click', function () {
+      var v = destino(); if (!v) return; cerrarTodo();
+      if (typeof v.ir === 'function') v.ir(); else if (v.href) location.href = v.href;
+      setTimeout(pintarVolver, 80);
+    });
+    window.addEventListener('rs-volver', pintarVolver);
+    window.addEventListener('hashchange', function () { setTimeout(pintarVolver, 200); });
+    window.addEventListener('popstate', function () { setTimeout(pintarVolver, 200); });
+    [0, 400, 1400].forEach(function (ms) { setTimeout(pintarVolver, ms); });
+
     d.body.classList.add('rs-cinta-on'); raiz.classList.remove('rs-pre');
     aplicarMin();
     var tR = 0; window.addEventListener('resize', function () { cancelAnimationFrame(tR); tR = requestAnimationFrame(function () { if (cinta.classList.contains('rc-mov') !== movil.matches) aplicarMin(); else { ajustar(); medir(); } }); });
@@ -280,6 +301,7 @@
     return {
       // Tras navegar dentro de la página: se vuelve a marcar la tarea actual sin redibujar (no se pierde el foco); los recientes sí se redibujan si cambiaron
       actualizar: function () {
+        pintarVolver();
         var ocupada = pan.contains(d.activeElement) || cinta.classList.contains('rc-ab') || !!pan.querySelector('.rc-g.rc-ab');
         var t = tabs.filter(tieneActual)[0];   // si se cambió de tarea por otro camino (explorador, enlaces), la cinta muestra la pestaña de esa tarea
         if (t && t.id !== deAqui) { deAqui = t.id; if (!ocupada && sel !== t.id) { sel = t.id; pintarTabs(); pintarPan(); return; } }

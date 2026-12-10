@@ -28,13 +28,16 @@
     if (con.length) h += '<span class="rs-con">Conectado con</span>' + con.map(function (e) { return '<a class="rs-ir' + (ant && ant.cod === e[0] ? ' rs-origen' : '') + '" href="' + esc(url(e[2])) + '" title="Ir a ' + esc(e[1]) + ' (comparte datos con esta ventana)">⇄ ' + esc(CORTO[e[0]] || e[1]) + '</a>'; }).join('');
     c.innerHTML = h; c.hidden = !h;
   }
-  function todo() { registrar(); pintar(); }
+  function anterior() { var a = aqui(), p = pila(); return a && p.length > 1 && p[p.length - 1].cod === a.cod ? p[p.length - 2] : null; }
+  window.RE_ANTERIOR = anterior;   // la cinta de opciones lo usa para su botón «Volver»
+  function todo() { registrar(); pintar(); try { window.dispatchEvent(new Event('rs-volver')); } catch (e) {} }
   var st = document.createElement('style');
   st.textContent = '.rs-cruce{position:absolute;right:150px;top:3px;z-index:3;display:flex;align-items:center;gap:6px;max-width:58%;overflow:hidden;white-space:nowrap;font:600 11px system-ui,"Segoe UI",sans-serif;background:var(--rs-barra,#0D1626);padding:1px 0 1px 12px;box-shadow:-14px 0 12px var(--rs-barra,#0D1626)}' +
     '.rs-cruce[hidden]{display:none}.rs-cruce a{color:#EAF2F8;text-decoration:none;border:1px solid #2C4563;border-radius:12px;padding:3px 10px;background:#18283C;flex:none}' +
     '.rs-cruce a:hover,.rs-cruce a:focus-visible{border-color:#38C8E8;outline:none}.rs-cruce a:focus-visible{box-shadow:0 0 0 2px #38C8E8}' +
     '.rs-cruce a.rs-volver{background:#FF8C32;border-color:#FF8C32;color:#1b0d02}.rs-cruce a.rs-volver:hover{background:#ffa25a}' +
     '.rs-cruce a.rs-ir{border-color:#159DDA;color:#bfe9fb}.rs-cruce a.rs-origen{display:none}.rs-cruce .rs-con{color:#94A9BE;font-weight:500;font-size:10.5px;margin-left:4px;flex:none}' +
+    'body.rs-cinta-on .rs-cruce a.rs-volver{display:none}' +   /* con la cinta de opciones, «Volver» está en la cinta */
     '@media (max-width:1250px){.rs-cruce .rs-con,.rs-cruce a.rs-ir{display:none}}@media print{.rs-cruce{display:none!important}}';
   document.head.appendChild(st);
   setTimeout(todo, 250); setTimeout(todo, 1200);

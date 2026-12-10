@@ -63,7 +63,8 @@
     var u = new URL(href, location.href), p = u.pathname.replace(/index\.html$/, '');
     if (p !== AQUI) return false;
     if (EN_LAZOS) return u.hash === seccion();
-    if (EN_INICIO) { var h = location.hash || '#inicio'; if (u.hash === 'montajes.html#montajes') return h === '#montajes' || !!MONT[h]; return u.hash === h; }
+    if (EN_INICIO) { var h = location.hash || '#inicio'; var vis = document.getElementById('viewer'), det = !!(vis && !vis.hidden);   /* con un detalle de montaje abierto, la tarea actual es «Detalles de montaje» */
+      if (u.hash === 'montajes.html#montajes' || u.hash === '#montajes') return det || h === '#montajes' || !!MONT[h]; return !det && u.hash === h; }
     if (u.hash) return location.hash === u.hash || (!location.hash && /#aprender$/.test(u.hash));
     return !(/documentos\/$/.test(p) && /^#(trabajo|esp|coord|firmas|emitir|emitido)$/.test(location.hash));   /* las bandejas del control documental tienen su propia fila */
   }
@@ -207,6 +208,14 @@
     if (window.RS_CINTA) { try { cinta = window.RS_CINTA.montar({ grupos: GRUPOS, base: BASE, esc: esc, norm: norm, esActual: esActual,
       hijos: function (c) { return c === 'MC' ? [] : hijosDe(c); },
       recientes: function () { return U.rec.filter(function (r) { return r && r.href; }).slice(0, 6); },
+      // Volver: 1) el detalle que la página tenga abierto (window.RS_VOLVER = { t, ir }), 2) el lugar desde donde se llegó (enlaces.js),
+      // 3) del entregable a su módulo, 4) el inicio de la suite
+      volver: function () {
+        var p = window.RS_VOLVER; if (p && (typeof p.ir === 'function' || p.href)) return p;
+        var ant = window.RE_ANTERIOR ? window.RE_ANTERIOR() : null; if (ant && ant.u) return { t: ant.t, href: ant.u };
+        var a = actual; if (a && a.hijo && new URL(BASE + a.href, location.href).href !== location.href) return { t: a.t, href: BASE + a.href };
+        if (a && a.cod !== 'S4' && a.cod !== 'IN') return { t: 'Inicio', href: BASE + '#inicio' };
+        return null; },
       tema: function () { tema = tema === 'claro' ? 'oscuro' : 'claro'; try { localStorage.setItem('reyengi-tema', tema); } catch (e) {} ponerTema(); },
       tam: function () { var x = document.getElementById('rsTam'); if (x) x.click(); } }); } catch (e) { cinta = null; } }
     if (!cinta) { document.documentElement.classList.remove('rs-pre'); document.documentElement.style.setProperty('--rs-cinta', '0px'); }
@@ -279,6 +288,8 @@
     });
     div.addEventListener('dblclick', function () { U.plegado = true; recordar(); medidas(); pes.focus(); });
     window.addEventListener('hashchange', function () { setTimeout(function () { pintar(); plegarTextos(); }, 30); });
+    // Un detalle de montaje se abre y se cierra sin cambiar de página: la página avisa y se vuelve a marcar la tarea actual
+    var detAb = false; window.addEventListener('rs-volver', function () { if (!EN_INICIO) return; var vis = document.getElementById('viewer'), ab = !!(vis && !vis.hidden); if (ab !== detAb) { detAb = ab; setTimeout(pintar, 0); } });
     var tR = 0; function luego() { clearTimeout(tR); tR = setTimeout(function () { if (!filtro) pintar(); plegarTextos(); }, 250); }
     ['.barra .tabs', '#listaLazos', '#kDuctos', '#grid', '#tabs'].forEach(function (q) { var el = document.querySelector(q); if (el) el.addEventListener('click', luego); });
     var mn = document.querySelector('main'); if (mn && (EN_LAZOS || /\/(hojas-datos|especificaciones)\/$/.test(AQUI))) { mn.addEventListener('change', luego); mn.addEventListener('click', function (e) { if (e.target.closest('button')) luego(); }); }
