@@ -34,6 +34,7 @@
         responsables: function () { return (o.comunes() || []).slice(-1)[0] || {}; },
         revisiones: function (id) { var f = o.leer(id); return { filas: copia(f || o.comunes()), comun: !f }; },
         ponerRevisiones: function (id, filas) { o.escribir(id, filas); o.repintar(); },
+        ponerLote: function (m) { Object.keys(m).forEach(function (id) { o.escribir(id, copia(m[id])); }); o.repintar(); },   // varios a la vez, con un solo repintado
         limpiar: function (ids) { ids.forEach(function (id) { o.escribir(id, []); }); o.repintar(); },
         aplicar: function (ids, fila) { var n = 0; ids.forEach(function (id) { var f = copia(o.leer(id) || o.comunes()), vig = (f[f.length - 1] || {}).rev || '', rv = fila(id, vig); if (!rv || !rv.rev) return; var u = f[f.length - 1]; if (u && String(u.rev) === String(rv.rev)) f[f.length - 1] = rv; else f.push(rv); o.escribir(id, f); n++; }); if (n) o.repintar(); return n; } }); } };
   function fechaVin(iso) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(iso || ''); return m ? m[3] + '-' + m[2] + '-' + m[1] : (iso || ''); }
@@ -48,7 +49,7 @@
       '<p class="em-obj"></p>' +
       '<div class="em-cuadro"></div>' +
       '<div class="em-lote" hidden><div class="em-fl"><input type="search" class="em-q" placeholder="Filtrar planos" aria-label="Filtrar planos"><button type="button" data-a="todos">Todos</button><button type="button" data-a="nada">Ninguno</button></div><div class="em-lista" role="group" aria-label="Planos a emitir"></div><p class="nota em-n"></p></div>' +
-      '<label>Qué hacer con la revisión<select class="em-acc"><option value="igual">Mantener la revisión actual (no crea una nueva)</option><option value="copiar">Usar en todos la revisión del plano en pantalla</option><option value="subir">Subir de revisión (declarar una nueva)</option></select></label>' +
+      '<label>Qué hacer con la revisión<select class="em-acc"><option value="igual">Mantener la revisión actual (no crea una nueva)</option><option value="copiar">Usar en todos la revisión del plano en pantalla</option><option value="cuadro">Copiar en todos el cuadro de revisiones completo del plano en pantalla</option><option value="subir">Subir de revisión (declarar una nueva)</option></select></label>' +
       '<div class="em-campos" hidden><label>Tipo de emisión<select class="em-tipo">' + G.TIPOS.map(function (t) { return '<option value="' + t.id + '">' + esc(t.t) + '</option>'; }).join('') + '</select></label>' +
       '<div class="em-2"><label>Revisión<input class="em-rev" maxlength="4" placeholder="automática"></label><label>Fecha<input type="date" class="em-fecha" value="' + hoyIso() + '"></label></div>' +
       '<label>Descripción de la revisión<input class="em-desc" maxlength="60"></label>' +
@@ -71,7 +72,7 @@
     function pintar() {
       var a = ad(), u = unoActual(); if (!a && st.modo === 'lote') st.modo = 'uno';
       q('.em-seg').hidden = !a; q('.em-campos > .em-3').hidden = !a;
-      var selA = q('.em-acc'), oc = selA.querySelector('[value=copiar]'); oc.hidden = oc.disabled = !(a && st.modo === 'lote'); if (oc.disabled && selA.value === 'copiar') selA.value = 'igual';
+      var selA = q('.em-acc'), enLote = !!(a && st.modo === 'lote'); ['copiar', 'cuadro'].forEach(function (v) { var oc = selA.querySelector('[value=' + v + ']'); oc.hidden = oc.disabled = !enLote || (v === 'cuadro' && !a.ponerRevisiones); if (oc.disabled && selA.value === v) selA.value = 'igual'; });
       var accion = selA.value; q('.em-campos').hidden = accion !== 'subir';
       var nl = st.modo === 'lote' ? ids().length : 1; q('.em-limpiar').textContent = st.modo === 'lote' ? 'Limpiar revisiones de ' + nl + ' plano(s)' : 'Limpiar revisiones existentes'; q('.em-limpiar').disabled = !u && st.modo !== 'lote' || (st.modo === 'lote' && !nl); q('.em-lote').hidden = st.modo !== 'lote';
       [].forEach.call(nodo.querySelectorAll('.em-seg button'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.m === st.modo)); });
@@ -80,17 +81,19 @@
       else if (u) o.innerHTML = '<b>' + esc(u.pantalla.t) + '</b>' + (u.pantalla.hijo ? ' ' + esc((u.pantalla.hijo.t ? u.pantalla.hijo.t + ' · ' : '') + u.pantalla.hijo.s) : '');
       else o.textContent = 'No hay un entregable en pantalla.';
       q('.em-ayuda').textContent = accion === 'igual' ? 'Actualizar no cambia nada del cuadro: deja ' + (st.modo === 'lote' ? 'cada plano' : 'el entregable') + ' con la revisión que ya tiene, listo para revisar y emitir. Para una revisión nueva elige «Subir de revisión».'
-        : accion === 'copiar' ? 'Actualizar copia a todos los seleccionados la última revisión del plano en pantalla (revisión, fecha, descripción y responsables).'
+        : accion === 'copiar' ? 'Actualizar escribe en el cajetín y en el cuadro de cada plano seleccionado la última revisión del plano en pantalla (revisión, fecha, descripción y responsables). Las revisiones anteriores de cada plano se conservan; si alguno tenía una revisión posterior, se quita para que todos queden en la misma.'
+        : accion === 'cuadro' ? 'Actualizar deja a cada plano seleccionado con el mismo cuadro de revisiones del plano en pantalla, completo: todas sus filas reemplazan a las que tenga cada plano.'
         : 'Actualizar agrega la revisión declarada aquí' + (a ? ' al cuadro y a la viñeta, sin emitir' : '') + '. Revisión vacía: se usa la siguiente que corresponde al tipo de emisión' + (st.modo === 'lote' ? ' en cada plano' : '') + '.';
       if (a && !q('.em-por').dataset.ok) { q('.em-por').dataset.ok = '1'; var r = {}; try { r = a.responsables() || {}; } catch (e) {} q('.em-por').value = r.por || ''; q('.em-revi').value = r.reviso || ''; q('.em-apr').value = r.aprobo || ''; }
       pintarCuadro();
       if (st.modo === 'lote') pintarLista(); else { q('.em-act').textContent = '1 · Actualizar revisión'; q('.em-act').disabled = !u; }
       var pe = st.pend, np = pe ? (pe.ids ? pe.ids.length : 1) : 0, pp = q('.em-pend');
       q('.em-ok').disabled = !pe; q('.em-ok').textContent = pe && pe.ids && np > 1 ? '2 · Emitir ' + np + ' plano(s)' : '2 · Emitir';
-      pp.hidden = !pe; if (pe) pp.textContent = (pe.ids ? (pe.igual ? 'Se mantiene la revisión actual en ' + np + ' plano(s)' + (pe.sin ? ' (' + pe.sin + ' sin revisión quedaron fuera)' : '') : 'Revisión actualizada en ' + np + ' plano(s)') + ': revisa las viñetas' + (np > 1 ? ' (selecciona cada lazo para verlo)' : '') + ' y corrige el cuadro si hace falta.' : 'Rev. ' + pe.rev + ' · ' + pe.fecha + ' · ' + pe.desc + ' preparada.') + ' Cuando esté conforme, pulsa «2 · Emitir».';
+      pp.hidden = !pe; if (pe) pp.textContent = (pe.ids ? (pe.igual ? 'Se mantiene la revisión actual en ' + np + ' plano(s)' + (pe.sin ? ' (' + pe.sin + ' sin revisión quedaron fuera)' : '') : 'Revisión actualizada en ' + np + ' plano(s)') + ': revisa las viñetas' + (np > 1 ? (a && a.ver ? ' (con «Ver» en la lista de abajo)' : ' (selecciona cada uno para verlo)') : '') + ' y corrige el cuadro si hace falta.' : 'Rev. ' + pe.rev + ' · ' + pe.fecha + ' · ' + pe.desc + ' preparada.') + ' Cuando esté conforme, pulsa «2 · Emitir».';
       // Emisión vigente del entregable en pantalla, con sus descargas
       var res = q('.em-res'), h = '';
-      if (st.ultimos) h = '<p class="em-hecho">' + esc(st.ultimos.txt) + '</p>' + botones(st.ultimos.formatos, st.ultimos.ad) + '<p class="em-ir"><a href="' + base() + 'documentos/">Ver el control de emisiones</a></p>';
+      if (st.verif) h = htmlVerif(st.verif);
+      else if (st.ultimos) h = '<p class="em-hecho">' + esc(st.ultimos.txt) + '</p>' + botones(st.ultimos.formatos, st.ultimos.ad) + '<p class="em-ir"><a href="' + base() + 'documentos/">Ver el control de emisiones</a></p>';
       else if (st.modo === 'uno' && u) {
         var d = u.it ? regDe(a, u.it) : null;
         if (!u.it) { var x = u.pantalla, k = x.hijo ? (x.hijo.t || x.hijo.s) : ''; d = G.lista().filter(function (r2) { return r2.emision && gens(x).some(function (g) { return g.id === r2.gen; }) && r2.item === k; })[0] || null; }
@@ -120,7 +123,7 @@
       if (c.a) { c.a.ponerRevisiones(c.id, filas); var d = regDe(c.a, { id: c.id }); if (d && d.emision) { G.revisiones(d.id, filas); foto(d.id, c.a, c.id); } }
       else { var d2 = c.d || (filas.length ? G.actual('', false) : null); if (d2) { G.revisiones(d2.id, filas); foto(d2.id); } }
       if (c.a) st.pend = filas.length ? { ids: [c.id], tipo: tipo().id } : null;
-      st.ultimos = null; pintar(); pintarCuadro(true);
+      st.ultimos = null; st.verif = null; pintar(); pintarCuadro(true);
       var ok = document.createElement('p'); ok.className = 'em-check'; ok.setAttribute('role', 'status'); ok.textContent = '✓ ' + (c.a ? 'Actualizado en el plano o documento: revísalo a la izquierda.' : 'Cuadro actualizado.'); q('.em-cuadro').appendChild(ok); setTimeout(function () { ok.remove(); }, 6000);
     }
     // Copia de la hoja tal como queda emitida, para la vista previa del control documental
@@ -132,7 +135,8 @@
     function formatosSec() { var v = []; botonesSec().forEach(function (b) { var f = formatoDe(b.textContent); if (v.indexOf(f) < 0) v.push(f); }); return v; }
     nodo.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.m) { st.modo = b.dataset.m; st.ultimos = null; if (st.modo === 'lote' && !Object.keys(st.marcas).length) { var u = unoActual(); if (u && u.it) st.marcas[u.it.id] = true; } pintar(); }
+      if (b.dataset.ver != null) { var av = ad(); if (av && av.ver) av.ver(b.dataset.ver); return; }
+      if (b.dataset.m) { st.modo = b.dataset.m; st.ultimos = null; st.verif = null; if (st.modo === 'lote' && !Object.keys(st.marcas).length) { var u = unoActual(); if (u && u.it) st.marcas[u.it.id] = true; } pintar(); }
       else if (b.dataset.a) { var f = st.filtro.toLowerCase(); items().forEach(function (x) { if (!f || (x.id + ' ' + x.codigo + ' ' + x.titulo).toLowerCase().indexOf(f) >= 0) { if (b.dataset.a === 'todos') st.marcas[x.id] = true; else delete st.marcas[x.id]; } }); pintarLista(); }
       else if (b.dataset.cq === 'mas') { var fs = leerCuadro(), u2 = fs[fs.length - 1]; fs.push({ rev: G.revPara(u2 ? u2.rev : '', tipo().id), fecha: fechaVin(q('.em-fecha').value), desc: (q('.em-desc').value.trim() || tipo().desc).toUpperCase(), por: u2 ? u2.por : '', reviso: u2 ? u2.reviso : '', aprobo: u2 ? u2.aprobo : '' }); guardarCuadro(fs); }
       else if (b.dataset.cq === 'del') { if (b.dataset.seguro) { var i = +b.closest('.em-fila').dataset.i, f2 = leerCuadro(); f2.splice(i, 1); guardarCuadro(f2); } else { b.dataset.seguro = '1'; b.textContent = '¿Eliminar?'; b.classList.add('em-pel'); setTimeout(function () { if (b.isConnected) { delete b.dataset.seguro; b.textContent = '✕'; b.classList.remove('em-pel'); } }, 4000); } }
@@ -148,26 +152,59 @@
     // Paso 1 · Actualizar revisiones: escribe la revisión en la viñeta de cada plano para revisarla. No emite.
     function aviso(txt) { var res = q('.em-res'); res.dataset.h = ''; res.innerHTML = '<p class="em-error">' + esc(txt) + '</p>'; }
     function enRevision(a, l, its, revs) { l.forEach(function (id) { var it = its.filter(function (x) { return x.id === id; })[0]; if (!it) return;
-      var d = G.registrar({ gen: a.gen, ref: a.refActual ? (actual() || {}).href : undefined, item: a.item(id), titulo: it.titulo, codigo: it.codigo, nota: 'Registrado al actualizar la revisión' }); if (d) { if (d.codigo !== it.codigo) G.editar(d.id, { codigo: it.codigo }); G.estado(d.id, 'En revisión', 'Rev. ' + revs[id] + ' por emitir'); } }); }
+      var d = G.registrar({ gen: a.gen, ref: a.refActual ? (actual() || {}).href : undefined, item: a.item(id), titulo: it.titulo, codigo: it.codigo, nota: 'Registrado al actualizar la revisión' }); if (d) { if (d.codigo !== it.codigo) G.editar(d.id, { codigo: it.codigo }); if (G.porEmitir) G.porEmitir(d.id, revs[id]); else G.estado(d.id, 'En revisión', 'Rev. ' + revs[id] + ' por emitir'); } }); }
+    // Comprobación tras actualizar: se vuelve a leer cada plano y se compara su cuadro de revisiones y, si el módulo lo entrega, la revisión
+    // que quedó dibujada en el cajetín. v = { accion, filas: [{ id, codigo, titulo, antes, rev, fecha, ok, falla }] }
+    function comprobar(a, l, its, revs, antes, ref) {
+      return l.map(function (id) { var it = its.filter(function (x) { return x.id === id; })[0] || { codigo: id, titulo: '' }, f = (a.revisiones ? a.revisiones(id).filas : []).slice(-1)[0] || {}, falla = '';
+        if (String(f.rev || '') !== String(revs[id])) falla = 'el cuadro quedó en ' + (f.rev ? 'Rev. ' + f.rev : 'blanco');
+        else if (ref && ['fecha', 'desc', 'por', 'reviso', 'aprobo'].some(function (k) { return String(f[k] || '') !== String(ref[k] || ''); })) falla = 'la fila de la revisión no quedó igual a la del plano en pantalla';
+        if (!falla && a.revDibujada) { var dib = null; try { dib = a.revDibujada(id); } catch (e) {} if (dib != null && String(dib) !== String(revs[id])) falla = 'el cajetín muestra ' + (dib ? 'Rev. ' + dib : 'la revisión en blanco'); }
+        return { id: id, codigo: it.codigo, titulo: it.titulo, antes: antes[id] || '', rev: revs[id], fecha: f.fecha || '', ok: !falla, falla: falla }; });
+    }
+    function htmlVerif(v) {
+      var mal = v.filas.filter(function (x) { return !x.ok; }), n = v.filas.length, bien = n - mal.length, revs = []; v.filas.forEach(function (x) { if (x.ok && revs.indexOf(x.rev) < 0) revs.push(x.rev); });
+      var a = ad(), ver = a && a.ver, fila = function (x) { return '<li class="' + (x.ok ? 'ok' : 'mal') + '"><span><b>' + (x.ok ? '✓' : '✗') + ' ' + esc(x.codigo || x.id) + '</b> ' + (x.ok ? (x.antes && x.antes !== x.rev ? 'Rev. ' + esc(x.antes) + ' → ' : '') + 'Rev. ' + esc(x.rev) + (x.fecha ? ' · ' + esc(x.fecha) : '') : esc(x.falla)) + '</span>' + (ver ? '<button type="button" data-ver="' + esc(x.id) + '">Ver</button>' : '') + '</li>'; };
+      return '<div class="em-verif' + (mal.length ? ' con-falla' : '') + '" role="status"><p class="' + (mal.length ? 'em-error' : 'em-hecho') + '">' + (mal.length ? '✗ ' + mal.length + ' de ' + n + ' plano(s) no quedaron actualizados' : '✓ ' + bien + ' de ' + n + ' plano(s) ' + (v.accion === 'igual' ? 'listos con la revisión que ya tenían' : 'actualizados') + (revs.length ? ' · Rev. ' + esc(revs.join(', ')) : '')) +
+        '<small>' + (mal.length ? 'Los demás quedaron bien. Revisa los marcados y vuelve a pulsar «1 · Actualizar».' : (a && a.revDibujada ? 'Comprobado en el cajetín y en el cuadro de revisiones de cada plano.' : 'Comprobado en el cuadro de revisiones de cada plano.') + (v.sin ? ' ' + v.sin + ' sin revisión quedaron fuera.' : '')) + '</small></p>' +
+        '<ul class="em-vl">' + mal.map(fila).join('') + v.filas.filter(function (x) { return x.ok; }).map(fila).join('') + '</ul></div>';
+    }
     function actualizar() {
       var a = ad(), accion = q('.em-acc').value, t = tipo(), rev = q('.em-rev').value.trim().toUpperCase(), fecha = fechaVin(q('.em-fecha').value), desc = (q('.em-desc').value.trim() || t.desc).toUpperCase();
       if (accion === 'subir' && !desc) { aviso('Escribe la descripción de la revisión.'); q('.em-desc').focus(); return; }
       if (a) {
-        var l = ids(); if (!l.length) return; var revs = {}, its = items(), sin = 0;
+        var l = ids(); if (!l.length) return; var revs = {}, its = items(), sin = 0, antes = {}, refV = null;
+        its.forEach(function (x) { antes[x.id] = x.rev || ''; });
         if (accion === 'subir') { var por = q('.em-por').value.trim().toUpperCase(), revi = q('.em-revi').value.trim().toUpperCase(), apr = q('.em-apr').value.trim().toUpperCase();
           a.aplicar(l, function (id, vig) { var r = rev || G.revPara(vig, t.id); revs[id] = r; return { rev: r, fecha: fecha, desc: desc, por: por, reviso: revi, aprobo: apr, cliente: '' }; }); }
-        else if (accion === 'copiar') { var ref = a.revisiones(a.actual()).filas.slice(-1)[0]; if (!ref || !ref.rev) { aviso('El plano en pantalla no tiene revisión que copiar.'); return; }
-          a.aplicar(l, function (id) { revs[id] = ref.rev; return JSON.parse(JSON.stringify(ref)); }); }
+        else if (accion === 'copiar' || accion === 'cuadro') {
+          var origen = a.actual(), cp = function (x) { return JSON.parse(JSON.stringify(x)); }, refF = (a.revisiones(origen).filas || []).filter(function (r) { return r && r.rev; }), ref = refF[refF.length - 1];
+          if (!ref) { aviso('El plano en pantalla no tiene revisión que copiar. Agrégale una en «En pantalla» y vuelve a «Por lote».'); return; }
+          refV = ref;
+          if (a.ponerRevisiones) {
+            // Cada plano termina con la revisión del plano en pantalla como vigente: si ya tenía esa revisión se corrige su fila; las posteriores a ella se quitan
+            var nuevas = {};
+            l.forEach(function (id) { revs[id] = ref.rev; if (id === origen) return;
+              if (accion === 'cuadro') { nuevas[id] = cp(refF); return; }
+              var f = (a.revisiones(id).filas || []).filter(function (r) { return r && r.rev; }), k = -1; f.some(function (r, i) { if (String(r.rev).toUpperCase() === String(ref.rev).toUpperCase()) { k = i; return true; } return false; });
+              if (k >= 0) f = f.slice(0, k); f.push(cp(ref)); nuevas[id] = f; });
+            if (a.ponerLote) a.ponerLote(nuevas); else Object.keys(nuevas).forEach(function (id) { a.ponerRevisiones(id, nuevas[id]); });
+          } else a.aplicar(l, function (id) { revs[id] = ref.rev; return cp(ref); });
+        }
         else l.forEach(function (id) { var f = a.revisiones(id).filas.slice(-1)[0]; if (f && f.rev) revs[id] = f.rev; else sin++; });   // se mantiene la revisión que cada uno ya tiene
         l = l.filter(function (id) { return revs[id]; });
         if (!l.length) { aviso('Los seleccionados no tienen revisión todavía. Elige «Subir de revisión» para declarar la primera.'); return; }
         enRevision(a, l, its, revs);
         st.pend = { ids: l, tipo: accion === 'subir' ? t.id : 'otra', lote: st.modo === 'lote', sin: sin, igual: accion === 'igual' };
+        st.verif = { accion: accion, sin: sin, filas: comprobar(a, l, its, revs, antes, refV) };
+        var buenos = st.verif.filas.filter(function (x) { return x.ok; }).map(function (x) { return x.id; });   // solo se ofrece emitir lo que quedó bien
+        if (buenos.length) st.pend.ids = buenos; else st.pend = null;
       } else {
         var d0 = G.actual('', false); if (!d0) return;
         if (accion !== 'subir') { if (!d0.emision) { aviso('Este entregable no tiene revisión registrada todavía. Elige «Subir de revisión» para declarar la primera.'); return; } st.pend = { doc: d0.id, tipo: d0.emision.tipo, rev: d0.emision.rev, fecha: d0.emision.fecha, desc: d0.emision.desc }; }
         else st.pend = { doc: d0.id, tipo: t.id, rev: rev || G.revPara(d0.emision ? d0.rev : '', t.id), fecha: fecha, desc: desc };
-        G.estado(d0.id, 'En revisión', 'Rev. ' + st.pend.rev + ' por emitir');
+        if (G.porEmitir) G.porEmitir(d0.id, st.pend.rev); else G.estado(d0.id, 'En revisión', 'Rev. ' + st.pend.rev + ' por emitir');
+        st.verif = null;
       }
       st.ultimos = null; q('.em-rev').value = ''; pintar(); pintarCuadro(true);
     }
@@ -178,7 +215,7 @@
         if (a.limpiar) a.limpiar(l); else l.forEach(function (id) { a.ponerRevisiones(id, []); });
         l.forEach(function (id) { var d = regDe(a, { id: id }); if (d) G.revisiones(d.id, []); }); }
       else { var u = unoActual(), d2 = u && u.pantalla ? regPantalla(u.pantalla) : null; if (d2) G.revisiones(d2.id, []); }
-      st.pend = null; st.ultimos = null; pintar(); pintarCuadro(true);
+      st.pend = null; st.ultimos = null; st.verif = null; pintar(); pintarCuadro(true);
       var res = q('.em-res'); res.dataset.h = ''; res.innerHTML = '<p class="em-hecho">Revisiones eliminadas. El cuadro quedó en blanco.</p>';
     }
     // Paso 2 · Emitir: registra como emitido lo que ya se actualizó y revisó, con la revisión que tenga la viñeta en ese momento
@@ -189,10 +226,11 @@
         pe.ids.forEach(function (id) { var it = its.filter(function (x) { return x.id === id; })[0], f = it && a.revisiones(id).filas.slice(-1)[0]; if (!it || !f || !f.rev) return;   // sin fila en el cuadro no hay nada que emitir
           var d = G.registrar({ gen: a.gen, ref: a.refActual ? (actual() || {}).href : undefined, item: a.item(id), titulo: it.titulo, codigo: it.codigo, nota: 'Registrado al emitir' }); if (!d) return;
           G.emitir(d.id, { rev: f.rev, fecha: f.fecha, tipo: pe.tipo, desc: f.desc }); foto(d.id, a, id); n++; hechos.push(id); if (revs.indexOf(f.rev) < 0) revs.push(f.rev); if (fechas.indexOf(f.fecha) < 0) fechas.push(f.fecha); });
-        st.ultimos = n ? { ids: hechos, ad: a.descargar ? a : null, formatos: a.formatos || formatosSec(), txt: n + ' plano(s) emitido(s) · Rev. ' + revs.join(', ') + ' · ' + fechas.join(', ') } : null;
+        var falt = pe.ids.length - n;
+        st.ultimos = n ? { ids: hechos, ad: a.descargar ? a : null, formatos: a.formatos || formatosSec(), txt: n + ' plano(s) emitido(s) · Rev. ' + revs.join(', ') + ' · ' + fechas.join(', ') + (falt ? ' · ' + falt + ' no se emitieron por no tener revisión en su cuadro' : '') } : null;
       } else if (pe.doc) { G.emitir(pe.doc, { rev: pe.rev, fecha: pe.fecha, tipo: pe.tipo, desc: pe.desc }); foto(pe.doc); st.ultimos = null; }
       var txt = st.ultimos ? st.ultimos.txt : (pe.doc ? 'Rev. ' + pe.rev + ' · ' + pe.fecha + ' · ' + pe.desc : '');
-      st.pend = null; pintar(); if (txt) avisoEmitido(txt);
+      st.pend = null; st.verif = null; pintar(); if (txt) avisoEmitido(txt);
     }
     function avisoEmitido(txt) {
       var dl = document.createElement('dialog'); dl.className = 'em-dlg';
@@ -200,7 +238,8 @@
       document.body.appendChild(dl); dl.querySelector('button').onclick = function () { dl.close(); }; dl.addEventListener('close', function () { dl.remove(); }); dl.showModal();
     }
     ponerDesc(); pintar();
-    return { refrescar: function () { if (st.ultimos && st.modo === 'uno') { var u = unoActual(); if (!u || !u.it || st.ultimos.ids.indexOf(u.it.id) < 0) st.ultimos = null; } pintar(); } };
+    return { refrescar: function () { if (st.verif && st.modo === 'uno') { var uv = unoActual(); if (!uv || !uv.it || !st.verif.filas.some(function (x) { return x.id === uv.it.id; })) st.verif = null; }
+      if (st.ultimos && st.modo === 'uno') { var u = unoActual(); if (!u || !u.it || st.ultimos.ids.indexOf(u.it.id) < 0) st.ultimos = null; } pintar(); } };
   }
 
   // ── Zoom del plano dentro de su panel: rueda para acercar hacia el cursor, arrastrar para mover, botones y doble clic ──

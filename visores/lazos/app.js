@@ -774,6 +774,18 @@
     var o = E.lazos[id] = E.lazos[id] || {}; o.revs = (filas || []).map(function (r) { return { rev: r.rev || '', fecha: r.fecha || '', desc: r.desc || '', por: r.por || '', reviso: r.reviso || '', aprobo: r.aprobo || '', cliente: r.cliente || '' }; });
     var u = o.revs[o.revs.length - 1]; o.rev = u ? u.rev : ''; guardar(); pintarLazos();
   }
+  // Varios lazos a la vez (emisión por lote): se escriben todos los cuadros y se guarda y repinta una sola vez
+  function ponerRevisionesLazos(m) {
+    var n = 0, ok = {}; lazos().forEach(function (l) { ok[l.id] = 1; });
+    Object.keys(m || {}).forEach(function (id) { if (!ok[id]) return; var o = E.lazos[id] = E.lazos[id] || {};
+      o.revs = (m[id] || []).map(function (r) { return { rev: r.rev || '', fecha: r.fecha || '', desc: r.desc || '', por: r.por || '', reviso: r.reviso || '', aprobo: r.aprobo || '', cliente: r.cliente || '' }; });
+      var u = o.revs[o.revs.length - 1]; o.rev = u ? u.rev : ''; n++; });
+    if (n) { guardar(); pintarLazos(); }
+    return n;
+  }
+  // Revisión que queda dibujada en el cajetín del plano (se lee del dibujo, no de los datos): sirve para comprobar una actualización
+  function revDibujada(id) { var L = lazos().filter(function (l) { return l.id === id; })[0]; if (!L) return null; var p = D.hojas(L, ctx())[0].prims;
+    for (var i = 0; i < p.length; i++) if (p[i].t === 'tx' && p[i].s === 'REV.' && p[i].c === 'ROTULO') { var q = p[i + 1]; return q && q.t === 'tx' && q.c === 'ROTULO' && q.b && Math.abs(q.x - (p[i].x + 9)) < 0.5 ? q.s : ''; } return null; }
   function limpiarRevisionesLazos(ids) { ids.forEach(function (id) { var o = E.lazos[id] = E.lazos[id] || {}; o.revs = []; o.rev = ''; }); guardar(); pintarLazos(); }
   function vistaLazo(id) { var L = lazos().filter(function (l) { return l.id === id; })[0]; return L ? '<div class="hojas">' + D.hojas(L, ctx()).map(function (h) { return '<div class="hoja">' + D.svg(h, { mm: false }) + '</div>'; }).join('') + '</div>' : ''; }
   function descargarLazos(ids, formato) {
@@ -782,5 +794,5 @@
     if (Ls.length === 1) return descargar(nombreArch(Ls[0].plano) + '.dxf', dxfLazo(Ls[0]), 'application/dxf');
     descargar('Diagramas de lazo emitidos.zip', window.XLSX_RE._zip(Ls.map(function (L) { return { nombre: nombreArch(L.plano) + '.dxf', datos: dxfLazo(L) }; })), 'application/zip');
   }
-  window.__LAZOS = { limpiarRevisionesLazos: limpiarRevisionesLazos, revisionesLazo: revisionesLazo, ponerRevisionesLazo: ponerRevisionesLazo, vistaLazo: vistaLazo, emitir: emitirLazos, revVigente: revVigente, descargarLazos: descargarLazos, seleccionado: function () { return sel; }, mirarLazo: mirarLazo, uid: uid, E: function () { return E; }, resolver: resolver, modulo: modulo, base: base, guardar: guardar, descargar: descargar, lazoId: lazoId, refrescarFlota: function () { refrescarFlota(); }, esc: esc, pad: pad, lazos: lazos, asignarAuto: asignarAuto, importarFilas: importarFilas, parseTabla: parseTabla, leerXlsx: leerXlsx, dxfLazo: dxfLazo, crearTipico: crearTipico };
+  window.__LAZOS = { ponerRevisionesLazos: ponerRevisionesLazos, revDibujada: revDibujada, seleccionar: function (id) { if (lazos().some(function (l) { return l.id === id; })) { sel = id; pintarLazos(); } }, limpiarRevisionesLazos: limpiarRevisionesLazos, revisionesLazo: revisionesLazo, ponerRevisionesLazo: ponerRevisionesLazo, vistaLazo: vistaLazo, emitir: emitirLazos, revVigente: revVigente, descargarLazos: descargarLazos, seleccionado: function () { return sel; }, mirarLazo: mirarLazo, uid: uid, E: function () { return E; }, resolver: resolver, modulo: modulo, base: base, guardar: guardar, descargar: descargar, lazoId: lazoId, refrescarFlota: function () { refrescarFlota(); }, esc: esc, pad: pad, lazos: lazos, asignarAuto: asignarAuto, importarFilas: importarFilas, parseTabla: parseTabla, leerXlsx: leerXlsx, dxfLazo: dxfLazo, crearTipico: crearTipico };
 })();

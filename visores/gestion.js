@@ -89,6 +89,11 @@
       ['codigo', 'titulo', 'area'].forEach(function (k) { if (typeof c[k] === 'string' && c[k].trim() !== (d[k] || '')) { evento(d, 'Editado', ({ codigo: 'Código: ', titulo: 'Título: ', area: 'Área: ' })[k] + c[k].trim()); d[k] = c[k].trim().slice(0, 160); } }); guardar(g); return d; },
     anotar: function (id, accion, detalle) { var g = leer(), d = g.docs.filter(function (x) { return x.id === id; })[0]; if (!d) return null; evento(d, accion, detalle); guardar(g); return d; },
     estado: function (id, est, nota) { var g = leer(), d = g.docs.filter(function (x) { return x.id === id; })[0]; if (!d || ESTADOS.indexOf(est) < 0 || d.estado === est) return d; var antes = d.estado; d.estado = est; d.flujo = null; evento(d, 'Estado', antes + ' → ' + est + (nota ? ' · ' + nota : '')); guardar(g); return d; },
+    // Revisión preparada para emitir (paso «Actualizar»): el registro muestra desde ya la revisión que quedó en el cajetín del plano
+    porEmitir: function (id, rev) { var g = leer(), d = g.docs.filter(function (x) { return x.id === id; })[0]; rev = String(rev || '').trim().slice(0, 6); if (!d || !rev) return d || null;
+      if (d.rev === rev && d.estado === 'En revisión') return d;
+      var antes = d.rev, est = d.estado; d.rev = rev; d.estado = 'En revisión'; d.flujo = null;
+      evento(d, antes !== rev ? 'Revisión' : 'Estado', (antes !== rev ? 'Rev. ' + antes + ' → Rev. ' + rev : est + ' → En revisión') + ' · por emitir'); guardar(g); return d; },
     nuevaRevision: function (id, nota) { var g = leer(), d = g.docs.filter(function (x) { return x.id === id; })[0]; if (!d) return null; var antes = d.rev; d.rev = sigRev(d.rev); d.estado = 'En desarrollo'; d.flujo = { etapa: 'trabajo', desde: ahora() }; evento(d, 'Revisión', 'Rev. ' + antes + ' → Rev. ' + d.rev + (nota ? ' · ' + nota : '')); guardar(g); return d; },
     // Emisión formal: fija la revisión, la fecha y el tipo de emisión; queda en el historial y en la lista de emisiones
     emitir: function (id, e) { var g = leer(), d = g.docs.filter(function (x) { return x.id === id; })[0]; if (!d || !e || !e.rev) return null;
