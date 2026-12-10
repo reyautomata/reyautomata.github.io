@@ -45,6 +45,12 @@ textarea { min-height: 90px; resize: vertical; line-height: 1.45; }
 .estado { font: 500 12.5px var(--f-mono); color: var(--muted); }
 .cab { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
 .cab h2 { margin: 0; font-size: 22px; }
+.logo-doc { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; border: 1.5px solid var(--line); border-radius: 12px; padding: 14px; background: var(--panel); margin-top: 14px; }
+.logo-doc .ld-im { flex: 0 0 auto; width: 220px; height: 76px; display: grid; place-items: center; background: #FFFFFF; border: 1px solid #C8C8C8; border-radius: 6px; padding: 8px; cursor: pointer; }
+.logo-doc .ld-im img { max-width: 100%; max-height: 58px; display: block; }
+.logo-doc .ld-tx { flex: 1 1 240px; min-width: 0; }
+.logo-doc .ld-tx b { display: block; font: 600 12px var(--f-mono); color: var(--accent-ink); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+.logo-doc .ld-tx span { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
 </style>
 <script src="../acceso.js"></script>
 <link rel="stylesheet" href="../suite.css">
@@ -75,6 +81,7 @@ textarea { min-height: 90px; resize: vertical; line-height: 1.45; }
   </aside>
   <section>
     <div class="cab"><h2 id="titulo">Proyecto</h2><span class="estado" id="estado">Los cambios se guardan solos</span></div>
+    <div class="logo-doc" id="logoDoc"></div>
     <form id="frm" autocomplete="off" style="margin-top:14px"></form>
   </section>
 </main>
@@ -105,7 +112,17 @@ textarea { min-height: 90px; resize: vertical; line-height: 1.45; }
       }).join('') + '</fieldset>';
     }).join('');
   }
-  function todo() { pintarLista(); pintarForm(); }
+  // Logo de los documentos del proyecto: se elige entre los precargados o se carga uno nuevo
+  function pintarLogo() {
+    var L = window.RELogo; if (!L) { $('logoDoc').hidden = true; return; }
+    var a = L.actual();
+    $('logoDoc').innerHTML = '<span class="ld-im"><img src="' + esc(L.url()) + '"' + L.attr() + '></span>' +
+      '<span class="ld-tx"><b>Logo de los documentos</b><span>' + (a ? 'Logo propio: ' + esc(a.n || 'Logo') + '.' : 'Logo de ReyEngi (predeterminado).') +
+      ' Sale en hojas de datos, especificaciones, listados y requisiciones de este proyecto, también en Word y Excel.</span></span>' +
+      '<button type="button" id="logoCambiar">Cambiar logo…</button>';
+  }
+  $('logoDoc').addEventListener('click', function (e) { if (e.target.closest('#logoCambiar')) window.RELogo.elegir(); });
+  function todo() { pintarLista(); pintarForm(); pintarLogo(); }
 
   var t = 0;
   $('frm').addEventListener('input', function (e) {

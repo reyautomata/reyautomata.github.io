@@ -681,8 +681,8 @@
     var cab = ['N°', 'P&ID', 'TAG', 'LETRAS', 'NÚMERO', 'ÁREA', 'SEÑAL', 'SERVICIO', 'EQUIPO / LÍNEA', 'EN LISTADO', 'ORIGEN', 'CONFIANZA', 'ESTADO', 'REVISOR', 'FECHA', 'EXPORTADO', 'NOTA'];
     h.cols([5, 26, 20, 8, 9, 7, 8, 34, 22, 10, 22, 10, 11, 18, 11, 10, 22]);
     h.celda(0, 0, 'REVISIÓN DE INSTRUMENTOS DESDE P&ID · ' + String(pr.nombre || '').toUpperCase(), { b: true, sz: 12 });
-    h.celda(1, 0, 'Generado en la Suite ReyEngi el ' + hoy() + (S.listado ? ' · cruzado con ' + S.listado.archivo : ''), { color: '555555' });
-    cab.forEach(function (t, i) { h.celda(3, i, t, { b: true, fill: '022A55', color: 'FFFFFF', h: 'center', borde: true }); });
+    h.celda(1, 0, 'Generado en la Suite ReyEngi el ' + hoy() + (S.listado ? ' · cruzado con ' + S.listado.archivo : ''), { color: '000000' });
+    cab.forEach(function (t, i) { h.celda(3, i, t, { b: true, fill: 'E6E6E6', color: '000000', h: 'center', borde: true }); });
     var nomH = {}; S.hojas.forEach(function (x) { nomH[x.id] = x.plano || x.nombre; });
     S.cand.forEach(function (c, i) {
       var f = [i + 1, nomH[c.hoja] || '', tagDe(c), c.letras, c.num + (c.suf || ''), c.area, TIPO_TXT[c.tipo] || '', c.servicio, c.equipo, S.listado ? (c.enListado ? 'SÍ' : 'NO') : '', c.origen, c.conf, c.estado.toUpperCase(), c.revisor || '', c.fechaRev || '', c.exportado ? 'SÍ' : '', c.nota];

@@ -279,10 +279,10 @@
     var X = window.XLSX_RE, lb = X.libro(), cal = calcular(t), cols = columnasTabla(t), ft = filasTabla(t, cal), N = cols.length;
     var h = lb.hoja('CUADRO DE CARGAS', { orientacion: 'landscape' });
     h.cols(cols.map(function (c) { return c[1] * 1.15; }));
-    var pr = P.activo(), AZ = '022A55', CL = 'DCE3EB';
+    var pr = P.activo(), AZ = '000000', CL = 'F2F2F2';
     h.combinar(0, 0, 0, N - 1, 'CUADRO DE CARGAS ' + up(t.nombre) + ' · TAG: ' + up(t.tag), { b: true, sz: 12, color: AZ, h: 'center', borde: 'none' });
     h.combinar(1, 0, 1, N - 1, [pr.proyecto, pr.cliente, 'Plano ' + planoDe(t)].filter(Boolean).join(' · '), { sz: 9, h: 'center', borde: 'none' });
-    cols.forEach(function (c, i) { h.celda(3, i, c[0], { b: true, fill: AZ, color: 'FFFFFF', sz: 8, h: 'center' }); });
+    cols.forEach(function (c, i) { h.celda(3, i, c[0], { b: true, fill: 'E6E6E6', color: '000000', sz: 8, h: 'center' }); });
     h.alto(3, 30);
     var numero = function (s, i) { return i > 2 && /^-?[\d.]+(,\d+)?$/.test(String(s)) ? +String(s).replace(/\./g, '').replace(',', '.') : s; };
     ft.f.forEach(function (r, k) { r.forEach(function (s, i) { h.celda(4 + k, i, numero(s, i), { sz: 8, h: i === 1 ? 'left' : 'center' }); }); });
@@ -297,20 +297,20 @@
     var gen = [['Sistema', (t.sistema === '3F' ? 'Trifásico ' : 'Monofásico ') + (t.v || 220) + ' V fase–neutro, ' + (t.frec || 50) + ' Hz'], ['Corriente de diseño del tablero Ib', +cal.Imax.toFixed(2)], ['Protección general', R.gen.polos + 'x' + R.gen.In + ' A'],
       [up(t.tipoAlim || 'subalimentador'), RIC.fmt(R.alim.sec) + ' mm² + T ' + RIC.fmt(R.alim.pe) + ' mm², Iz ' + num(R.alim.iz, 1) + ' A, L ' + (t.largoAlim || 0) + ' m, ΔV ' + num(R.alim.dv, 2) + ' %'], ['Barras', R.gen.barra + ' A']];
     gen.forEach(function (g2, i) { m.combinar(3 + i, 0, 3 + i, 2, g2[0], { b: true, sz: 9, fill: CL }); m.combinar(3 + i, 3, 3 + i, 8, g2[1], { sz: 9, h: 'left' }); });
-    var r0 = 9; mc.forEach(function (c, i) { m.celda(r0, i, c[0], { b: true, fill: AZ, color: 'FFFFFF', sz: 8, h: 'center' }); }); m.alto(r0, 28);
+    var r0 = 9; mc.forEach(function (c, i) { m.celda(r0, i, c[0], { b: true, fill: 'E6E6E6', color: '000000', sz: 8, h: 'center' }); }); m.alto(r0, 28);
     cal.filas.forEach(function (o, k) {
       var q = o.ric, c = o.c, vacio = o.reserva && !o.p, usoTxt = (RIC.USOS.filter(function (u) { return u[0] === q.uso; })[0] || [0, q.uso])[1];
       [o.n, up(val(t, c, 'desc') || 'RESERVA'), usoTxt, o.p || 0, +c.fp || 0.9, +o.I.toFixed(3), +q.idis.toFixed(3), q.In, q.Icc, q.dif || '-', vacio ? '-' : q.sec, vacio ? '-' : q.pe, vacio ? '-' : +q.iz.toFixed(1), vacio ? '-' : (+c.largo || +t.largoCirc || 0), vacio ? '-' : +q.dv.toFixed(3), vacio ? '-' : +q.dvTot.toFixed(3),
         q.errores.concat(q.avisos).join(' · ') || 'Cumple'].forEach(function (v, i) { m.celda(r0 + 1 + k, i, v, { sz: 8, h: i === 1 || i === 16 ? 'left' : 'center', color: i === 16 ? (q.errores.length ? 'C0392B' : '2F7D32') : undefined }); });
     });
     var rv = r0 + cal.filas.length + 2;
-    m.combinar(rv, 0, rv, mc.length - 1, 'VERIFICACIONES DEL TABLERO', { b: true, fill: AZ, color: 'FFFFFF', sz: 9 });
+    m.combinar(rv, 0, rv, mc.length - 1, 'VERIFICACIONES DEL TABLERO', { b: true, fill: 'E6E6E6', color: '000000', sz: 9 });
     R.chk.forEach(function (c, i) { m.celda(rv + 1 + i, 0, c.sev === 'ok' ? 'Cumple' : c.sev === 'warn' ? 'Advertencia' : 'No cumple', { sz: 8, b: true, color: c.sev === 'ok' ? '2F7D32' : c.sev === 'warn' ? 'B4430A' : 'C0392B' }); m.combinar(rv + 1 + i, 1, rv + 1 + i, 12, c.txt, { sz: 8, h: 'left' }); m.combinar(rv + 1 + i, 13, rv + 1 + i, 16, c.ref, { sz: 8, h: 'left' }); });
     A.descargar('Cuadro de cargas ' + (t.tag || 'TDI').replace(/[\\/:*?"<>|]+/g, '-') + '.xlsx', X.generar(lb), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   }
 
   // ── Interfaz ──
-  function ctx() { return { cfg: E().cfg, proyecto: P.activo(), logo: '../../img/logo-reyengi.png', revisiones: E().revs }; }
+  function ctx() { return { cfg: E().cfg, proyecto: P.activo(), logo: window.RELogo ? window.RELogo.url() : '../../img/logo-reyengi.png', revisiones: E().revs }; }
   var MET = function () { return window.RIC.METODOS; };
   var CAMPOS = [
     { g: 'Tablero', c: [['tag', 'Tag del tablero'], ['plano', 'N° de plano', function (t) { return (E().cfg.prefijoUni || 'IN-UL-') + pad(E().tdi.indexOf(t) + 1, 4); }], ['nombre', 'Nombre', null, 'ancho'], ['ubic', 'Ubicación'], ['rev', 'Revisión del plano', function () { return P.activo().rev || ''; }],

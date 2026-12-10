@@ -93,7 +93,7 @@
         senales: ss.map(function (s) { return resolver(s, control); }) };
     });
   }
-  function ctx() { return { cfg: E.cfg, proyecto: P.activo(), logo: '../../img/logo-reyengi.png', revisiones: E.revs }; }
+  function ctx() { return { cfg: E.cfg, proyecto: P.activo(), logo: window.RELogo ? window.RELogo.url() : '../../img/logo-reyengi.png', revisiones: E.revs }; }
 
   // ── Asignación de canales ──
   function usados(modId) { var u = {}; E.senales.forEach(function (s) { if (s.mod === modId && s.canal !== '' && s.canal != null) u[+s.canal] = s; }); return u; }
@@ -494,9 +494,9 @@
     lb.titulo = 'Listado de entradas y salidas'; lb.autor = 'ReyEngi';
     var pr = P.activo();
     h.cols([16, 11, 6, 6, 30, 34, 12, 14, 12, 18, 9, 18, 7, 6, 7, 26, 10, 12, 12]);
-    h.combinar(0, 0, 0, 18, 'LISTADO DE ENTRADAS Y SALIDAS · ' + (pr.proyecto || ''), { b: true, sz: 12, fill: '022A55', color: 'FFFFFF', h: 'center' });
+    h.combinar(0, 0, 0, 18, 'LISTADO DE ENTRADAS Y SALIDAS · ' + (pr.proyecto || ''), { b: true, sz: 12, fill: 'E6E6E6', color: '000000', h: 'center' });
     h.combinar(1, 0, 1, 18, (E.cfg.docIO ? 'Doc. ' + E.cfg.docIO + ' · ' : '') + 'Plataforma: ' + (T.proveedores.filter(function (p) { return p.id === E.cfg.proveedor; })[0] || {}).nombre, { sz: 9, h: 'center' });
-    TIT_X.forEach(function (t, i) { h.celda(2, i, t, { b: true, fill: 'DCE3EB', color: '022A55', h: 'center', v: 'center', wrap: true }); });
+    TIT_X.forEach(function (t, i) { h.celda(2, i, t, { b: true, fill: 'F2F2F2', color: '000000', h: 'center', v: 'center', wrap: true }); });
     E.senales.forEach(function (s, r) { var f = filaExport(s); COLS_X.forEach(function (k, i) { h.celda(r + 3, i, f[k] == null ? '' : f[k], { sz: 9 }); }); });
     h.filasTitulo(2, 2);
     descargar('Listado E-S.xlsx', X.generar(lb), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');

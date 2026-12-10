@@ -99,7 +99,7 @@
     var bw = e.borde === undefined ? 'thin' : e.borde;
     var borderId = 0;
     if (bw && bw !== 'none') {
-      var lado = function (n) { return '<' + n + ' style="' + bw + '"><color rgb="FF1F2A36"/></' + n + '>'; };
+      var lado = function (n) { return '<' + n + ' style="' + bw + '"><color rgb="FF000000"/></' + n + '>'; };
       borderId = this.indice(this.borders, '<border>' + lado('left') + lado('right') + lado('top') + lado('bottom') + '<diagonal/></border>');
     }
     var al = '<alignment horizontal="' + (e.h || 'left') + '" vertical="' + (e.v || 'center') + '"' +

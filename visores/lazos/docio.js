@@ -6,7 +6,8 @@
   'use strict';
   var A = window.__LAZOS, D = window.LAZOS_DIBUJO, ISA = window.ISA, T = window.LAZOS_TARJETAS, P = window.REProyectos;
   var $ = function (s, r) { return (r || document).querySelector(s); };
-  var esc = A.esc, pad = A.pad, LOGO = '../../img/logo-reyengi.png', AZUL = '022A55', CLARO = 'DCE3EB';
+  var esc = A.esc, pad = A.pad, LOGO = '../../img/logo-reyengi.png', FMT = (window.RE_FORMATO || { tinta: '000000', cab: 'E6E6E6', sub: 'F2F2F2' }), TINTA = FMT.tinta, CAB = FMT.cab, SUB = FMT.sub;   // documentos: papel blanco, letra negra, encabezados gris claro
+  var MARCA = 'ReyEngi · Automatización y Control Industrial'; function logoUrl() { return window.RELogo ? window.RELogo.url() : LOGO; } function logoAttr() { return window.RELogo ? window.RELogo.attr() : ' alt="ReyEngi"'; } function marcaDoc() { return window.RELogo ? window.RELogo.marca(MARCA) : MARCA; }
   var ORDEN = { AI: 0, AO: 1, DI: 2, DO: 3 };
   function E() { return A.E(); }
   function hoy() { return P.hoy ? P.hoy() : new Date().toLocaleDateString('es-CL'); }
@@ -356,11 +357,11 @@
   }
 
   // ── Vista previa HTML (también sirve para imprimir a PDF) ──
-  function cabPagina() { return '<div class="cab"><img class="logo" src="' + LOGO + '" alt="ReyEngi"><span>ReyEngi · Automatización y Control Industrial</span></div>'; }
+  function cabPagina() { return '<div class="cab"><img class="logo" src="' + logoUrl() + '"' + logoAttr() + '><span>' + esc(marcaDoc()) + '</span></div>'; }
   function tablaHtml(f, cab) { return '<table>' + (cab ? '<tr>' + cab.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr>' : '') + f.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + esc(c == null ? '' : c).replace(/\n/g, '<br>') + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>'; }
   function parrafos(t) { return String(t || '').split(/\n\s*\n/).map(function (p) { return '<p>' + esc(p).replace(/\n/g, '<br>') + '</p>'; }).join(''); }
   function htmlDoc() {
-    var d = datosDoc(), G = K.grupos(), COLS = K.cols, pie = '<p style="margin-top:8mm;font-size:8pt;color:#5A6573;border-top:1px solid #9FB0C3;padding-top:2mm">' + esc(d.codigo + (d.rev !== '' ? ' R' + d.rev : '')) + '</p>';
+    var d = datosDoc(), G = K.grupos(), COLS = K.cols, pie = '<p style="margin-top:8mm;font-size:8pt;color:#000000;border-top:1px solid #000000;padding-top:2mm">' + esc(d.codigo + (d.rev !== '' ? ' R' + d.rev : '')) + '</p>';
     var h = [];
     h.push('<div class="pg v">' + cabPagina() + '<div class="tit">' + esc(up(d.empresa)) + '</div>' +
       '<table class="datos"><tr><td>TIPO DOCUMENTO</td><td>: ' + esc(d.tipoDoc) + ' &nbsp;&nbsp; ' + esc(d.titulo) + '</td></tr><tr><td>TÍTULO PROYECTO</td><td>: ' + esc(d.proyecto) + '</td></tr><tr><td>CLIENTE</td><td>: ' + esc(d.cliente) + '</td></tr><tr><td>ID</td><td>: ' + esc(d.id) + '</td></tr><tr><td>CÓDIGO</td><td>: <b>' + esc(d.codigo) + '</b> &nbsp;&nbsp; <b>FECHA DOCUMENTO:</b> ' + esc(d.fecha) + '</td></tr></table>' +
@@ -390,8 +391,8 @@
   }
   function encabezadoAnexoHtml(d) {
     var pr = P.activo();
-    return '<table class="encio" style="margin-bottom:3mm"><tr><td rowspan="5" style="width:48mm;border:0"><img class="logo" src="' + LOGO + '" alt="ReyEngi"></td>' +
-      '<td class="lb" style="width:28mm;text-align:left">PROYECTO</td><td colspan="3">' + esc(d.proyecto) + '</td><td rowspan="5" style="text-align:center;font-weight:700;color:#022A55;font-size:10pt">' + esc(d.titulo) + '<br><span style="font-size:8pt">ANEXO A · ' + esc(d.anexoA) + '</span></td>' +
+    return '<table class="encio" style="margin-bottom:3mm"><tr><td rowspan="5" style="width:48mm;border:0"><img class="logo" src="' + logoUrl() + '"' + logoAttr() + '></td>' +
+      '<td class="lb" style="width:28mm;text-align:left">PROYECTO</td><td colspan="3">' + esc(d.proyecto) + '</td><td rowspan="5" style="text-align:center;font-weight:700;color:#000000;font-size:10pt">' + esc(d.titulo) + '<br><span style="font-size:8pt">ANEXO A · ' + esc(d.anexoA) + '</span></td>' +
       '<td class="lb">REG</td><td class="lb">ING</td><td class="lb">FECHA</td></tr>' +
       '<tr><td class="lb" style="text-align:left">CLIENTE</td><td colspan="3">' + esc(d.cliente) + '</td><td class="cl">POR</td><td>' + esc(pr.por || '') + '</td><td>' + esc(pr.porFecha || '') + '</td></tr>' +
       '<tr><td class="lb" style="text-align:left">INGENIERÍA</td><td colspan="3">' + esc(d.empresa) + '</td><td class="cl">REVISA</td><td>' + esc(pr.reviso || '') + '</td><td>' + esc(pr.revisoFecha || '') + '</td></tr>' +
@@ -401,7 +402,7 @@
 
   // ── Excel (Anexo A) ──
   function cargarLogo() {
-    return fetch(LOGO).then(function (r) { return r.ok ? r.arrayBuffer() : null; }).then(function (b) { if (!b) return null; var dv = new DataView(b); return { bytes: new Uint8Array(b), w: dv.getUint32(16), h: dv.getUint32(20) }; }).catch(function () { return null; });
+    return fetch(logoUrl()).then(function (r) { return r.ok ? r.arrayBuffer() : null; }).then(function (b) { if (!b) return null; var dv = new DataView(b); return { bytes: new Uint8Array(b), w: dv.getUint32(16), h: dv.getUint32(20) }; }).catch(function () { return null; });
   }
   function excel() {
     var k0 = K;
@@ -410,17 +411,17 @@
       lb.titulo = d.titulo; lb.autor = d.empresa;
       var h = lb.hoja('ANEXO A', { orientacion: 'landscape', pie: d.codigo + (d.rev !== '' ? ' R' + d.rev : '') });
       h.cols(COLS.map(function (c) { return c[3]; }));
-      var L = { b: true, fill: AZUL, color: 'FFFFFF', sz: 8 }, V = { sz: 8 }, C = { b: true, fill: CLARO, color: AZUL, sz: 8, h: 'center' };
+      var L = { b: true, fill: CAB, color: TINTA, sz: 8 }, V = { sz: 8 }, C = { b: true, fill: SUB, color: TINTA, sz: 8, h: 'center' };
       h.combinar(0, 0, 1, 4, '', { borde: 'none' }); h.alto(0, 22); h.alto(1, 22);
-      h.combinar(0, 5, 1, N - 1, 'ReyEngi · Automatización y Control Industrial', { borde: 'none', i: true, sz: 9, color: '5A6573', h: 'right' });
-      if (logo) h.imagen(logo.bytes, 0, 0, 170, 48, 4, 4);
+      h.combinar(0, 5, 1, N - 1, marcaDoc(), { borde: 'none', i: true, sz: 9, color: TINTA, h: 'right' });
+      if (logo) { var cjL = window.RELogo ? window.RELogo.caja(logo.w, logo.h, 200, 48) : [170, 48]; h.imagen(logo.bytes, 0, 0, cjL[0], cjL[1], 4, 4); }
       // Bloque de datos del proyecto (izquierda), título (centro) y firmas (derecha)
       [['PROYECTO', d.proyecto], ['CLIENTE', d.cliente], ['INGENIERÍA', d.empresa], ['DOC. N°', d.codigo], ['N° PROYECTO', d.numero]].forEach(function (r, i) {
         h.combinar(2 + i, 0, 2 + i, 1, r[0], L);
         if (i === 3) { h.combinar(5, 2, 5, 4, r[1], V); h.celda(5, 5, 'REV.', L); h.celda(5, 6, d.rev, Object.assign({ h: 'center' }, V)); }
         else h.combinar(2 + i, 2, 2 + i, 6, r[1], V);
       });
-      h.combinar(2, 7, 6, 19, d.titulo + '\nANEXO A · ' + d.anexoA, { b: true, sz: 12, color: AZUL, h: 'center' });
+      h.combinar(2, 7, 6, 19, d.titulo + '\nANEXO A · ' + d.anexoA, { b: true, sz: 12, color: TINTA, h: 'center' });
       h.combinar(2, 20, 2, 21, 'REG', L); h.combinar(2, 22, 2, 23, 'ING', L); h.combinar(2, 24, 2, 25, 'FECHA', L);
       [['POR', pr.por, pr.porFecha], ['REVISA', pr.reviso, pr.revisoFecha], ['APRUEBA', pr.aprobo, pr.aproboFecha], ['', '', '']].forEach(function (r, i) {
         h.combinar(3 + i, 20, 3 + i, 21, r[0], C); h.combinar(3 + i, 22, 3 + i, 23, r[1] || '', Object.assign({ h: 'center' }, V)); h.combinar(3 + i, 24, 3 + i, 25, r[2] || '', Object.assign({ h: 'center' }, V));
@@ -432,12 +433,12 @@
       h.alto(r0, 24); h.alto(r0 + 1, 24); h.filasTitulo(r0, r0 + 1);
       var r = r0 + 2;
       G.forEach(function (g) {
-        if (g.titulo) { h.combinar(r, 0, r, N - 1, g.titulo, { b: true, fill: CLARO, color: AZUL, sz: 8 }); r++; }
+        if (g.titulo) { h.combinar(r, 0, r, N - 1, g.titulo, { b: true, fill: SUB, color: TINTA, sz: 8 }); r++; }
         var tr = tramos(g.filas);
         g.filas.forEach(function (f, i) {
           var t = tr.filter(function (x) { return x[0] <= i && i <= x[1]; })[0];
           COLS.forEach(function (c, ci) {
-            var e = { sz: 8, h: K.izq.indexOf(c[0]) >= 0 ? 'left' : 'center', v: 'center', wrap: true, color: f.reserva ? '6B7785' : undefined };
+            var e = { sz: 8, h: K.izq.indexOf(c[0]) >= 0 ? 'left' : 'center', v: 'center', wrap: true, i: !!f.reserva };
             if (K.unir.indexOf(c[0]) >= 0 && t[1] > t[0]) { if (t[0] === i) h.combinar(r, ci, r + (t[1] - t[0]), ci, f[c[0]], e); }
             else h.celda(r, ci, f[c[0]] == null ? '' : f[c[0]], e);
           });
@@ -455,21 +456,21 @@
     var k0 = K;
     return cargarLogo().then(function (logo) { K = k0;
       var d = datosDoc(), G = K.grupos(), COLS = K.cols, B = [];
-      B.push(logo ? { p: '', img: 70, c: true } : { p: 'ReyEngi', b: true, c: true, sz: 32, color: AZUL });
-      B.push({ p: up(d.empresa), b: true, c: true, sz: 28, color: AZUL });
-      B.push({ tabla: { anchos: [45, 125], filas: [['TIPO DOCUMENTO', d.tipoDoc + '   ' + d.titulo], ['TÍTULO PROYECTO', d.proyecto], ['CLIENTE', d.cliente], ['ID', d.id], ['CÓDIGO', d.codigo + '      FECHA DOCUMENTO: ' + d.fecha]].map(function (r) { return [{ t: r[0], b: true, fill: CLARO, color: AZUL }, r[1]]; }) } });
+      B.push(logo ? { p: '', img: 70, c: true } : { p: 'ReyEngi', b: true, c: true, sz: 32, color: TINTA });
+      B.push({ p: up(d.empresa), b: true, c: true, sz: 28, color: TINTA });
+      B.push({ tabla: { anchos: [45, 125], filas: [['TIPO DOCUMENTO', d.tipoDoc + '   ' + d.titulo], ['TÍTULO PROYECTO', d.proyecto], ['CLIENTE', d.cliente], ['ID', d.id], ['CÓDIGO', d.codigo + '      FECHA DOCUMENTO: ' + d.fecha]].map(function (r) { return [{ t: r[0], b: true, fill: SUB, color: TINTA }, r[1]]; }) } });
       B.push({ p: '' });
       B.push({ tabla: { cab: 1, anchos: [42, 30, 42, 30, 26], filas: [['Control', 'Nombre', 'Rol', 'Firma', 'Fecha']].concat(d.control.map(function (r) { return [{ t: r[0], b: true }, { t: r[1] || '', c: true }, r[2] || '', '', { t: r[3] || '', c: true }]; })) } });
       B.push({ tabla: { cab: 1, anchos: [25, 110, 35], filas: [['Revisión', 'Descripción', 'Fecha']].concat((d.revs.length ? d.revs : [['', '', '']]).map(function (r) { return [{ t: r[0], c: true }, r[1], { t: r[2], c: true }]; })) } });
-      B.push({ p: 'CONTROL DE CAMBIOS', b: true, color: AZUL });
+      B.push({ p: 'CONTROL DE CAMBIOS', b: true, color: TINTA });
       B.push({ tabla: { cab: 1, anchos: [22, 25, 18, 75, 30], filas: [['Revisión', 'Fecha', 'Página', 'Descripción del cambio', 'Responsable']].concat(d.cambios.length ? d.cambios : [['', '', '', '', ''], ['', '', '', '', '']]) } });
-      B.push({ salto: true }, { indice: true }, { p: 'Lista de anexos', b: true, color: AZUL }, { p: 'ANEXO A: ' + d.anexoA }, d.anexoB ? { p: 'ANEXO B: ' + d.anexoB } : { p: '' }, { salto: true });
+      B.push({ salto: true }, { indice: true }, { p: 'Lista de anexos', b: true, color: TINTA }, { p: 'ANEXO A: ' + d.anexoA }, d.anexoB ? { p: 'ANEXO B: ' + d.anexoB } : { p: '' }, { salto: true });
       B.push({ h: 1, num: '1', t: 'Introducción' }); String(d.intro).split(/\n\s*\n/).forEach(function (p) { B.push({ p: p }); });
       B.push({ h: 1, num: '2', t: 'Alcance' }); String(d.alcance).split(/\n\s*\n/).forEach(function (p) { B.push({ p: p }); });
       B.push({ h: 1, num: '3', t: 'Antecedentes y referencias' }, { p: 'Son complementarios a este listado los documentos y planos indicados a continuación.' });
       B.push({ p: 'Tabla 3.1: Antecedentes y referencias.', c: true, sz: 18 });
       B.push({ tabla: { cab: 1, anchos: [55, 15, 100], filas: [['CÓDIGO DOCUMENTO', 'REV', 'NOMBRE DOCUMENTO']].concat((d.refs.length ? d.refs : [['', '', '']]).map(function (r) { return [r[0], { t: r[1], c: true }, r[2]]; })) } });
-      B.push({ salto: true }, { p: '' }, { p: '' }, { p: '' }, { p: 'Anexo A', b: true, c: true, sz: 40, color: AZUL }, { p: d.anexoA, b: true, c: true, sz: 28, color: AZUL });
+      B.push({ salto: true }, { p: '' }, { p: '' }, { p: '' }, { p: 'Anexo A', b: true, c: true, sz: 40, color: TINTA }, { p: d.anexoA, b: true, c: true, sz: 28, color: TINTA });
       // Anexo A en hoja A3 horizontal
       B.push({ seccion: { papel: 'A3', orient: 'h' } });
       var anchos = COLS.map(function (c) { return c[4]; }), suma = anchos.reduce(function (s, w) { return s + w; }, 0); anchos = anchos.map(function (w) { return w * 378 / suma; });
@@ -479,17 +480,17 @@
       // las celdas de grupo de la fila 2 no existen como tales: f2 lleva una celda por columna
       var filas = [f1, f2];
       G.forEach(function (g) {
-        if (g.titulo) filas.push([{ t: g.titulo, cs: COLS.length, b: true, fill: CLARO, color: AZUL, sz: 13 }]);
+        if (g.titulo) filas.push([{ t: g.titulo, cs: COLS.length, b: true, fill: SUB, color: TINTA, sz: 13 }]);
         var tr = tramos(g.filas);
         g.filas.forEach(function (f, i) {
           var t = tr.filter(function (x) { return x[0] <= i && i <= x[1]; })[0];
           filas.push(COLS.map(function (c) {
             var mg = K.unir.indexOf(c[0]) >= 0 && t[1] > t[0];
-            return { t: mg && t[0] !== i ? '' : (f[c[0]] == null ? '' : String(f[c[0]])), sz: 12, c: K.izq.indexOf(c[0]) < 0, vm: mg ? (t[0] === i ? 'start' : 'cont') : null, color: f.reserva ? '6B7785' : null };
+            return { t: mg && t[0] !== i ? '' : (f[c[0]] == null ? '' : String(f[c[0]])), sz: 12, c: K.izq.indexOf(c[0]) < 0, vm: mg ? (t[0] === i ? 'start' : 'cont') : null, i: !!f.reserva };
           }));
         });
       });
-      B.push({ p: (d.titulo + ' · ANEXO A · ' + d.anexoA).toUpperCase(), b: true, c: true, color: AZUL });
+      B.push({ p: (d.titulo + ' · ANEXO A · ' + d.anexoA).toUpperCase(), b: true, c: true, color: TINTA });
       B.push({ tabla: { cab: 2, anchos: anchos, filas: filas } });
       K.notas.forEach(function (n, i) { B.push({ p: (i ? '' : 'NOTAS: ') + (i + 1) + '.- ' + n, sz: 16 }); });
       var bytes = window.DOCX.generar({

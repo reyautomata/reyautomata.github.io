@@ -50,14 +50,16 @@
   // Imagen en línea (el logo); ancho en mm, alto proporcional
   function imagen(mm) {
     if (!IMG) return '';
-    var cx = Math.round(mm * 36000), cy = Math.round(cx * IMG.h / IMG.w), id = idDib++;
+    var cx = Math.round(mm * 36000), cy = Math.round(cx * IMG.h / IMG.w), tope = Math.round(mm * 36000 * 0.4), id = idDib++;
+    if (cy > tope) { cx = Math.round(tope * IMG.w / IMG.h); cy = tope; }   // un logo cuadrado o alto no ocupa media página
     return '<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="' + cx + '" cy="' + cy + '"/><wp:docPr id="' + id + '" name="Logo ' + id + '"/>' +
       '<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">' +
       '<pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="logo.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdImg"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>' +
       '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>';
   }
   var MM = 56.6929; // twips por mm
-  var AZUL = '022A55', CLARO = 'DCE3EB';
+  // Formato de documento: letra negra, bordes negros y encabezados de tabla en gris claro
+  var FMT = (window.RE_FORMATO || { tinta: '000000', cab: 'E6E6E6', sub: 'F2F2F2' }), AZUL = FMT.tinta, CAB = FMT.cab, CLARO = FMT.sub;
 
   function run(t, op) {
     op = op || {};
@@ -88,7 +90,7 @@
     var anchos = def.anchos.map(function (mm) { return Math.round(mm * MM); });
     var total = anchos.reduce(function (s, w) { return s + w; }, 0);
     var x = ['<w:tbl><w:tblPr><w:tblW w:w="' + total + '" w:type="dxa"/><w:tblLayout w:type="fixed"/>' +
-      '<w:tblBorders>' + ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(function (b) { return '<w:' + b + ' w:val="single" w:sz="4" w:space="0" w:color="1F2A36"/>'; }).join('') + '</w:tblBorders>' +
+      '<w:tblBorders>' + ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(function (b) { return '<w:' + b + ' w:val="single" w:sz="4" w:space="0" w:color="000000"/>'; }).join('') + '</w:tblBorders>' +
       '<w:tblCellMar><w:top w:w="30" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:bottom w:w="30" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr>'];
     x.push('<w:tblGrid>' + anchos.map(function (w) { return '<w:gridCol w:w="' + w + '"/>'; }).join('') + '</w:tblGrid>');
     def.filas.forEach(function (fila, ri) {
@@ -101,7 +103,7 @@
         var cs = c.cs || 1, w = 0;
         for (var k = 0; k < cs; k++) w += anchos[col + k] || 0;
         col += cs;
-        var fill = c.fill || (esCab ? AZUL : null), color = c.color || (esCab ? 'FFFFFF' : null);
+        var fill = c.fill || (esCab ? CAB : null), color = c.color || (esCab ? AZUL : null);
         x.push('<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/>' + (cs > 1 ? '<w:gridSpan w:val="' + cs + '"/>' : '') + (c.vm === 'start' ? '<w:vMerge w:val="restart"/>' : c.vm ? '<w:vMerge/>' : '') +
           (fill ? '<w:shd w:val="clear" w:color="auto" w:fill="' + fill + '"/>' : '') + '<w:vAlign w:val="center"/></w:tcPr>' +
           parrafo(c.t, { b: c.b || esCab, c: c.c || esCab, color: color, sz: c.sz || 18, esp: 0, img: c.img }) + '</w:tc>');
@@ -177,7 +179,7 @@
     var contenido = cuerpo(doc.bloques), sect = sectPr(SEC.cur, SEC.n === 0);
     var documento = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:document ' + NS + '><w:body>' + contenido + sect + '</w:body></w:document>';
     var header = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:hdr ' + NS + '>' + (cab || '<w:p/>') + '</w:hdr>';
-    var footer = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:ftr ' + NS + '>' + parrafo((doc.pie || '') + '   ·   {PAG}', { c: true, sz: 14, color: '5A6573', esp: 0 }) + '</w:ftr>';
+    var footer = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:ftr ' + NS + '>' + parrafo((doc.pie || '') + '   ·   {PAG}', { c: true, sz: 14, color: AZUL, esp: 0 }) + '</w:ftr>';
     var fecha = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
     var RELIMG = IMG ? '<Relationship Id="rIdImg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo.png"/>' : '';
     var archivos = [
